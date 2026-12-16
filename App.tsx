@@ -17,6 +17,19 @@ export default function App() {
     words.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE)
   );
 
+  const printWorksheet = () => {
+    const originalTitle = document.title;
+    document.title = `de_vowis1_${crypto.randomUUID()}`;
+    window.addEventListener(
+      'afterprint',
+      () => {
+        document.title = originalTitle;
+      },
+      { once: true }
+    );
+    window.print();
+  };
+
   const updateRow = (id: number, field: 'ko' | 'vi', value: string) => {
     setRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
   };
@@ -157,11 +170,11 @@ export default function App() {
             ))}
           </div>
 
-          <button type="button" className="print-button" onClick={() => window.print()} disabled={words.length === 0}>
+          <button type="button" className="print-button" onClick={printWorksheet} disabled={words.length === 0}>
             <span className="print-icon" aria-hidden="true">▤</span>
             In đề / Lưu PDF
           </button>
-          <p className="print-note">Trong hộp thoại in, chọn “Lưu dưới dạng PDF”.</p>
+          <p className="print-note">Trên điện thoại, mở bằng Safari/Chrome rồi chọn In hoặc Lưu PDF.</p>
         </aside>
 
         <section className="preview-panel" aria-label="Xem trước đề in">
