@@ -61,7 +61,7 @@ export default function TestView({ questions, onSubmit, onBack }: Props) {
               value={answers[q.id] ?? ''}
               onChange={(e) => set(q.id, e.target.value)}
               placeholder={q.dir === 'ko-vi' ? 'Nhập nghĩa tiếng Việt' : 'Nhập từ tiếng Hàn'}
-              className="w-full rounded-lg border border-slate-300 px-4 py-2 outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
+              className="w-full rounded-lg border border-slate-300 px-4 py-2 text-base outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200"
             />
           )}
         </div>

@@ -120,6 +120,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8acba3; outline-
 	.vocabulary-list { max-height: 42vh; }
 	.preview-panel { padding: 24px 16px 38px; }
 	.paper-page { min-height: 275mm; }
+	.title-input, .vocab-input-wrap input { font-size: 16px; }
 }
 
 @media (max-width: 480px) {
@@ -128,7 +129,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8acba3; outline-
 	.direction-options { gap: 5px; }
 	.direction-option { padding: 7px 6px; font-size: 10px; }
 	.vocabulary-row { grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 67px; gap: 5px; }
-	.vocab-input-wrap input { padding: 0 6px; font-size: 11px; }
+	.vocab-input-wrap input { padding: 0 6px; }
 	.preview-panel { padding-inline: 8px; }
 	.paper-page { min-height: 0; padding: 9mm 8mm; }
 	.paper-title { font-size: 18px; }
