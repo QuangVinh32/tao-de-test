@@ -12,11 +12,46 @@ const SENTENCES_PER_PAGE = 12;
 const MAX_INLINE_SENTENCES = 12;
 const emptyRows = Array.from({ length: 8 }, (_, id) => ({ id, ko: '', vi: '' }));
 
+function WorksheetHeader({
+  title,
+  durationMinutes,
+  totalPoints,
+}: {
+  title: string;
+  durationMinutes: number;
+  totalPoints: number;
+}) {
+  return (
+    <>
+      <div className="paper-kicker">
+        <strong>DU HỌC CÙNG ALPHA</strong>
+        <strong>MÃ ĐỀ KR-01</strong>
+      </div>
+      <h2 className="paper-title">{title || 'Đề kiểm tra từ vựng tiếng Hàn'}</h2>
+      <p className="paper-subtitle">
+        Thời gian: {durationMinutes} phút <span>·</span> Tổng điểm: {totalPoints.toLocaleString('vi-VN')}
+      </p>
+      <div className="worksheet-meta">
+        <div className="student-details">
+          <span className="student-name">Họ và tên: <i /></span>
+          <span>Lớp: <i /></span>
+          <span>Ngày: <i /></span>
+        </div>
+        <div className="score-box" aria-label="Ô ghi điểm">
+          <span className="score-label"><span className="score-label-text">ĐIỂM</span></span>
+          <span className="score-value" />
+        </div>
+      </div>
+    </>
+  );
+}
+
 export default function App() {
   const [rows, setRows] = useState<VocabularyRow[]>(emptyRows);
   const [nextId, setNextId] = useState(emptyRows.length);
   const [direction, setDirection] = useState<Direction>('mixed');
   const [title, setTitle] = useState('Đề kiểm tra từ vựng tiếng Hàn');
+  const [durationMinutes, setDurationMinutes] = useState(30);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfMessage, setPdfMessage] = useState('');
   const [sentenceRows, setSentenceRows] = useState<SentenceRow[]>([]);
@@ -50,6 +85,7 @@ export default function App() {
     sentences.length > 0 ? 1 : 1
   );
   const hasContent = words.length > 0 || sentences.length > 0;
+  const totalPoints = (words.length + sentences.length) * 0.5;
   const isMobileDevice = () =>
     window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
   const isZaloWebView = () =>
@@ -123,7 +159,7 @@ export default function App() {
             clonedPage.style.setProperty('min-height', '297mm');
             clonedPage.style.setProperty('max-width', 'none');
             clonedPage.style.setProperty('margin', '0');
-            clonedPage.style.setProperty('padding', '15mm 16mm 13mm');
+            clonedPage.style.setProperty('padding', '12mm 12.5mm 10mm');
             clonedPage.style.setProperty('box-shadow', 'none');
 
             const textElements = Array.from(clonedPage.querySelectorAll<HTMLElement>('*'))
@@ -343,6 +379,20 @@ export default function App() {
             onChange={(event) => setTitle(event.target.value)}
             maxLength={70}
           />
+          <label className="field-label duration-label" htmlFor="worksheet-duration">
+            Thời gian làm bài (phút)
+          </label>
+          <input
+            id="worksheet-duration"
+            className="title-input"
+            type="number"
+            min={1}
+            max={300}
+            value={durationMinutes}
+            onChange={(event) =>
+              setDurationMinutes(Math.max(1, Number(event.target.value) || 1))
+            }
+          />
 
           <fieldset className="direction-fieldset">
             <legend>Chiều cần làm</legend>
@@ -511,26 +561,26 @@ export default function App() {
             <div className="document-stack">
               {pages.map((pageRows, pageIndex) => (
                 <article className="paper-page" key={pageIndex}>
-                  <div className="paper-kicker">DU HỌC CÙNG ALPHA <span>•</span> KOREAN / VIETNAMESE</div>
-                  <h2 className="paper-title">{title || 'Đề kiểm tra từ vựng tiếng Hàn'}</h2>
-                  <div className="worksheet-meta">
-                    <div className="student-details">
-                      <span>Họ và tên: <i /></span>
-                      <span>Lớp: <i /></span>
-                      <span>Ngày: <i /></span>
-                    </div>
-                    <div className="score-box" aria-label="Ô ghi điểm">
-                      <span className="score-label">ĐIỂM</span>
-                      <span className="score-value" />
-                    </div>
+                  <WorksheetHeader
+                    title={title}
+                    durationMinutes={durationMinutes}
+                    totalPoints={totalPoints}
+                  />
+                  <div className="section-heading">
+                    <h3>PHẦN 1. TỪ VỰNG</h3>
+                    <span>
+                      Điền phần còn thiếu vào ô trống. ({(words.length * 0.5).toLocaleString('vi-VN')} điểm, 0,5 điểm/ô)
+                    </span>
                   </div>
                   <table className="worksheet-table compact-vocabulary-table">
                     <thead>
                       <tr>
-                        <th>TIẾNG HÀN</th>
-                        <th>TIẾNG VIỆT</th>
-                        <th>TIẾNG HÀN</th>
-                        <th>TIẾNG VIỆT</th>
+                        <th className="number-column"><span className="table-heading-label">STT</span></th>
+                        <th><span className="table-heading-label">TIẾNG HÀN</span></th>
+                        <th><span className="table-heading-label">TIẾNG VIỆT</span></th>
+                        <th className="number-column"><span className="table-heading-label">STT</span></th>
+                        <th><span className="table-heading-label">TIẾNG HÀN</span></th>
+                        <th><span className="table-heading-label">TIẾNG VIỆT</span></th>
                       </tr>
                     </thead>
                     <tbody>
@@ -543,11 +593,19 @@ export default function App() {
                           );
                           return (
                             <tr key={rowIndex}>
-                              {pairRows.flatMap((row) => {
+                              {pairRows.flatMap((row, pairIndex) => {
                                 const rowDirection = direction === 'mixed'
                                   ? (row.vi.trim() && !row.ko.trim() ? 'vi-ko' : 'ko-vi')
                                   : direction;
+                                const wordNumber =
+                                  pageIndex * ROWS_PER_PAGE +
+                                  rowIndex * PAIRS_PER_ROW +
+                                  pairIndex +
+                                  1;
                                 return [
+                                  <td className="number-column" key={`${row.id}-number`}>
+                                    <span className="word-number">{wordNumber}</span>
+                                  </td>,
                                   <td key={`${row.id}-ko`}>
                                     {rowDirection === 'ko-vi'
                                       ? <span className="worksheet-word">{row.ko}</span>
@@ -562,6 +620,7 @@ export default function App() {
                               })}
                               {pairRows.length === 1 && (
                                 <>
+                                  <td className="number-column" aria-hidden="true" />
                                   <td aria-hidden="true" />
                                   <td aria-hidden="true" />
                                 </>
@@ -574,13 +633,20 @@ export default function App() {
                   </table>
                   {pageIndex === pages.length - 1 && sentencesOnVocabularyPage > 0 && (
                     <section className="inline-sentence-section">
-                      <h3 className="sentence-section-title">Viết câu bằng tiếng Hàn</h3>
+                      <div className="section-heading">
+                        <h3>PHẦN 2. VIẾT CÂU BẰNG TIẾNG HÀN</h3>
+                        <span>
+                          Dịch các câu sau sang tiếng Hàn. ({(sentences.length * 0.5).toLocaleString('vi-VN')} điểm, 0,5 điểm/câu)
+                        </span>
+                      </div>
                       <div className="sentence-answer-list inline">
                         {sentences.slice(0, sentencesOnVocabularyPage).map((sentence, sentenceIndex) => (
                           <div className="sentence-answer" key={sentence.id}>
                             <div className="sentence-prompt">
-                              <span>{String(sentenceIndex + 1).padStart(2, '0')}.</span>
-                              <strong>{sentence.vi}</strong>
+                              <span className="sentence-number-label">
+                                {String(sentenceIndex + 1).padStart(2, '0')}
+                              </span>
+                              <span className="sentence-text">{sentence.vi}</span>
                             </div>
                             <div className="sentence-korean-line" />
                             <div className="sentence-korean-line" />
@@ -589,25 +655,28 @@ export default function App() {
                       </div>
                     </section>
                   )}
-                  <footer className="paper-footer"><span>Chúc bạn làm bài tốt!</span><span>{pageIndex + 1} / {totalPreviewPages}</span></footer>
+                  <footer className="paper-footer">
+                    <span>Du học cùng Alpha · Tiếng Hàn / Tiếng Việt</span>
+                    <span>
+                      Mã đề KR-01
+                      {totalPreviewPages > 1 ? ` · ${pageIndex + 1} / ${totalPreviewPages}` : ''}
+                    </span>
+                  </footer>
                 </article>
               ))}
               {remainingSentencePages.map((pageSentences, sentencePageIndex) => (
                 <article className="paper-page sentence-page" key={`sentence-${sentencePageIndex}`}>
-                  <div className="paper-kicker">DU HỌC CÙNG ALPHA <span>•</span> VIẾT CÂU TIẾNG HÀN</div>
-                  <h2 className="paper-title">{title || 'Đề kiểm tra từ vựng tiếng Hàn'}</h2>
-                  <div className="worksheet-meta">
-                    <div className="student-details">
-                      <span>Họ và tên: <i /></span>
-                      <span>Lớp: <i /></span>
-                      <span>Ngày: <i /></span>
-                    </div>
-                    <div className="score-box" aria-label="Ô ghi điểm">
-                      <span className="score-label">ĐIỂM</span>
-                      <span className="score-value" />
-                    </div>
+                  <WorksheetHeader
+                    title={title}
+                    durationMinutes={durationMinutes}
+                    totalPoints={totalPoints}
+                  />
+                  <div className="section-heading">
+                    <h3>PHẦN 2. VIẾT CÂU BẰNG TIẾNG HÀN</h3>
+                    <span>
+                      Dịch các câu sau sang tiếng Hàn. ({(sentences.length * 0.5).toLocaleString('vi-VN')} điểm, 0,5 điểm/câu)
+                    </span>
                   </div>
-                  <h3 className="sentence-section-title">Viết câu bằng tiếng Hàn</h3>
                   <div className="sentence-answer-list">
                     {pageSentences.map((sentence, sentenceIndex) => {
                       const sentenceNumber =
@@ -618,8 +687,10 @@ export default function App() {
                       return (
                         <div className="sentence-answer" key={sentence.id}>
                           <div className="sentence-prompt">
-                            <span>{String(sentenceNumber).padStart(2, '0')}.</span>
-                            <strong>{sentence.vi}</strong>
+                            <span className="sentence-number-label">
+                              {String(sentenceNumber).padStart(2, '0')}
+                            </span>
+                            <span className="sentence-text">{sentence.vi}</span>
                           </div>
                           <div className="sentence-korean-line" />
                           <div className="sentence-korean-line" />
@@ -628,8 +699,13 @@ export default function App() {
                     })}
                   </div>
                   <footer className="paper-footer">
-                    <span>Chúc bạn làm bài tốt!</span>
-                    <span>{pages.length + sentencePageIndex + 1} / {totalPreviewPages}</span>
+                    <span>Du học cùng Alpha · Tiếng Hàn / Tiếng Việt</span>
+                    <span>
+                      Mã đề KR-01
+                      {totalPreviewPages > 1
+                        ? ` · ${pages.length + sentencePageIndex + 1} / ${totalPreviewPages}`
+                        : ''}
+                    </span>
                   </footer>
                 </article>
               ))}
