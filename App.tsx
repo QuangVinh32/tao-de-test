@@ -15,7 +15,7 @@ const emptyRows = Array.from({ length: 8 }, (_, id) => ({ id, ko: '', vi: '' }))
 export default function App() {
   const [rows, setRows] = useState<VocabularyRow[]>(emptyRows);
   const [nextId, setNextId] = useState(emptyRows.length);
-  const [direction, setDirection] = useState<Direction>('ko-vi');
+  const [direction, setDirection] = useState<Direction>('mixed');
   const [title, setTitle] = useState('Đề kiểm tra từ vựng tiếng Hàn');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfMessage, setPdfMessage] = useState('');
@@ -383,11 +383,29 @@ export default function App() {
                 <span className="row-number">{String(index + 1).padStart(2, '0')}</span>
                 <label className="vocab-input-wrap">
                   <span>한국어</span>
-                  <input value={row.ko} onChange={(event) => updateRow(row.id, 'ko', event.target.value)} placeholder="안녕하세요" aria-label={`Từ tiếng Hàn dòng ${index + 1}`} disabled={direction === 'mixed' && Boolean(row.vi.trim()) && !row.ko.trim()} />
+                  <input
+                    value={row.ko}
+                    onChange={(event) => updateRow(row.id, 'ko', event.target.value)}
+                    placeholder="안녕하세요"
+                    aria-label={`Từ tiếng Hàn dòng ${index + 1}`}
+                    disabled={
+                      direction === 'vi-ko' ||
+                      (direction === 'mixed' && Boolean(row.vi.trim()) && !row.ko.trim())
+                    }
+                  />
                 </label>
                 <label className="vocab-input-wrap">
                   <span>베트남어</span>
-                  <input value={row.vi} onChange={(event) => updateRow(row.id, 'vi', event.target.value)} placeholder="xin chào" aria-label={`Nghĩa tiếng Việt dòng ${index + 1}`} disabled={direction === 'mixed' && Boolean(row.ko.trim()) && !row.vi.trim()} />
+                  <input
+                    value={row.vi}
+                    onChange={(event) => updateRow(row.id, 'vi', event.target.value)}
+                    placeholder="xin chào"
+                    aria-label={`Nghĩa tiếng Việt dòng ${index + 1}`}
+                    disabled={
+                      direction === 'ko-vi' ||
+                      (direction === 'mixed' && Boolean(row.ko.trim()) && !row.vi.trim())
+                    }
+                  />
                 </label>
                 <div className="row-actions">
                   <button type="button" className="row-action-button" onClick={() => moveQuestion(row.id, -1)} disabled={words.findIndex((word) => word.id === row.id) <= 0} aria-label={`Đưa câu ${index + 1} lên`} title="Đưa câu lên">↑</button>
