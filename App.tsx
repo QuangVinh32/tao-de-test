@@ -1,3 +1,5 @@
+import html2canvas from 'html2canvas';
+import jsPDF from 'jspdf';
 import { useState } from 'react';
 
 type Direction = 'ko-vi' | 'vi-ko' | 'mixed';
@@ -11,23 +13,86 @@ export default function App() {
   const [nextId, setNextId] = useState(emptyRows.length);
   const [direction, setDirection] = useState<Direction>('ko-vi');
   const [title, setTitle] = useState('Đề kiểm tra từ vựng tiếng Hàn');
+  const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
+  const [pdfMessage, setPdfMessage] = useState('');
 
   const words = rows.filter((row) => row.ko.trim() || row.vi.trim());
   const pages = Array.from({ length: Math.ceil(words.length / ROWS_PER_PAGE) }, (_, page) =>
     words.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE)
   );
 
-  const printWorksheet = () => {
-    const originalTitle = document.title;
-    document.title = `de_vowis1_${crypto.randomUUID()}`;
-    window.addEventListener(
-      'afterprint',
-      () => {
-        document.title = originalTitle;
-      },
-      { once: true }
-    );
-    window.print();
+  const downloadWorksheetPdf = async () => {
+    if (isGeneratingPdf) return;
+
+    setIsGeneratingPdf(true);
+    setPdfMessage('Đang tạo file PDF...');
+
+    try {
+      await document.fonts?.ready;
+
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4',
+        compress: true,
+      });
+      const paperPages = Array.from(document.querySelectorAll<HTMLElement>('.paper-page'));
+
+      for (let index = 0; index < paperPages.length; index += 1) {
+        const canvas = await html2canvas(paperPages[index], {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: '#fffefa',
+          logging: false,
+          windowWidth: paperPages[index].scrollWidth,
+          windowHeight: paperPages[index].scrollHeight,
+        });
+        const image = canvas.toDataURL('image/jpeg', 0.92);
+
+        if (index > 0) pdf.addPage('a4', 'portrait');
+        pdf.addImage(image, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      }
+
+      const safeTitle = (title || 'de-kiem-tra-tu-vung')
+        .normalize('NFKD')
+        .replace(/[^\w\s-]/g, '')
+        .trim()
+        .replace(/\s+/g, '-')
+        .toLowerCase();
+      const fileName = `${safeTitle || 'de-kiem-tra-tu-vung'}.pdf`;
+      const blob = pdf.output('blob');
+      const file = new File([blob], fileName, { type: 'application/pdf' });
+
+      if (
+        navigator.share &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({
+          files: [file],
+          title: title || 'Đề kiểm tra từ vựng',
+        });
+        setPdfMessage('Đã mở cửa sổ chia sẻ PDF.');
+      } else {
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = fileName;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setPdfMessage(`Đã tải ${fileName}`);
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') {
+        setPdfMessage('Đã hủy chia sẻ PDF.');
+      } else {
+        setPdfMessage('Không tạo được PDF. Hãy mở bằng Chrome/Safari rồi thử lại.');
+      }
+    } finally {
+      setIsGeneratingPdf(false);
+    }
   };
 
   const updateRow = (id: number, field: 'ko' | 'vi', value: string) => {
@@ -170,11 +235,13 @@ export default function App() {
             ))}
           </div>
 
-          <button type="button" className="print-button" onClick={printWorksheet} disabled={words.length === 0}>
+          <button type="button" className="print-button" onClick={downloadWorksheetPdf} disabled={words.length === 0 || isGeneratingPdf}>
             <span className="print-icon" aria-hidden="true">▤</span>
-            In đề / Lưu PDF
+            {isGeneratingPdf ? 'Đang tạo PDF...' : 'Tải PDF'}
           </button>
-          <p className="print-note">Trên điện thoại, mở bằng Safari/Chrome rồi chọn In hoặc Lưu PDF.</p>
+          <p className="print-note" role="status">
+            {pdfMessage || 'Trên điện thoại, bấm Tải PDF để tạo file trực tiếp.'}
+          </p>
         </aside>
 
         <section className="preview-panel" aria-label="Xem trước đề in">
