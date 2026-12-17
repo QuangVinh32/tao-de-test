@@ -1,6 +1,6 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState } from 'react';
 
 type Direction = 'ko-vi' | 'vi-ko' | 'mixed';
 type VocabularyRow = { id: number; ko: string; vi: string };
@@ -166,7 +166,6 @@ export default function App() {
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfMessage, setPdfMessage] = useState('');
   const [showKoreanKeyboard, setShowKoreanKeyboard] = useState(false);
-  const [dictionaryQuery, setDictionaryQuery] = useState('');
   const [isKoreanShifted, setIsKoreanShifted] = useState(false);
   const [keyboardNotice, setKeyboardNotice] = useState('Chọn ô tiếng Hàn rồi bấm phím để nhập.');
   const [sentenceRows, setSentenceRows] = useState<SentenceRow[]>([]);
@@ -217,19 +216,7 @@ export default function App() {
       setLinkCopied(false);
     }
   };
-  const searchKoreanDictionary = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const query = dictionaryQuery.trim();
-    if (!query) return;
-
-    window.open(
-      `https://dict.naver.com/vikodict/#/search?query=${encodeURIComponent(query)}`,
-      '_blank',
-      'noopener,noreferrer'
-    );
-  };
   const createDownloadName = () => {
-    const uuid = crypto.randomUUID();
     const now = new Date();
     const time = [
       now.getFullYear(),
@@ -240,7 +227,7 @@ export default function App() {
       String(now.getMinutes()).padStart(2, '0'),
       String(now.getSeconds()).padStart(2, '0'),
     ].join('');
-    return `De_${uuid}_${time}`;
+    return `De_${time}`;
   };
 
   const printWorksheet = () => {
@@ -579,24 +566,6 @@ export default function App() {
 
   return (
     <main className="app-shell">
-      <div className="dictionary-search-bar">
-        <form className="dictionary-search-form" onSubmit={searchKoreanDictionary}>
-          <label className="sr-only" htmlFor="korean-dictionary-query">
-            Tra từ điển Hàn–Việt trên Naver
-          </label>
-          <input
-            id="korean-dictionary-query"
-            className="dictionary-search-input"
-            type="search"
-            value={dictionaryQuery}
-            onChange={(event) => setDictionaryQuery(event.target.value)}
-            placeholder="Tìm từ tiếng Hàn hoặc tiếng Việt..."
-          />
-          <button className="dictionary-search-button" type="submit">
-            Tra từ
-          </button>
-        </form>
-      </div>
       <header className="topbar">
         <a className="brand" href="#top" aria-label="Du học cùng Alpha - Soạn đề từ vựng">
           <span className="brand-mark">가</span>
@@ -637,7 +606,6 @@ export default function App() {
                       className="korean-key"
                       key={latin}
                       aria-label={`Nhập ${character}, phím ${latin}`}
-                      onMouseDown={(event) => event.preventDefault()}
                       onClick={() => {
                         insertKoreanJamo(character);
                         setIsKoreanShifted(false);
@@ -656,7 +624,6 @@ export default function App() {
                 type="button"
                 className={`keyboard-control-button${isKoreanShifted ? ' active' : ''}`}
                 aria-pressed={isKoreanShifted}
-                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => setIsKoreanShifted((shifted) => !shifted)}
               >
                 Shift
@@ -664,7 +631,6 @@ export default function App() {
               <button
                 type="button"
                 className="keyboard-control-button keyboard-space-button"
-                onMouseDown={(event) => event.preventDefault()}
                 onClick={insertKoreanSpace}
               >
                 Dấu cách
@@ -673,7 +639,6 @@ export default function App() {
                 type="button"
                 className="keyboard-control-button keyboard-backspace-button"
                 aria-label="Xóa một ký tự tiếng Hàn"
-                onMouseDown={(event) => event.preventDefault()}
                 onClick={removeKoreanCharacter}
               >
                 ⌫
