@@ -21,6 +21,7 @@ export default function App() {
   const [pdfMessage, setPdfMessage] = useState('');
   const [sentenceRows, setSentenceRows] = useState<SentenceRow[]>([]);
   const [nextSentenceId, setNextSentenceId] = useState(1);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const words = rows.filter((row) => row.ko.trim() || row.vi.trim());
   const pages = Array.from({ length: Math.ceil(words.length / ROWS_PER_PAGE) }, (_, page) =>
@@ -45,6 +46,17 @@ export default function App() {
   const hasContent = words.length > 0 || sentences.length > 0;
   const isMobileDevice = () =>
     window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
+  const isZaloWebView = () =>
+    /Zalo|ZaloBusiness/i.test(navigator.userAgent) ||
+    /; wv\)/i.test(navigator.userAgent);
+  const copySiteLink = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setLinkCopied(true);
+    } catch {
+      setLinkCopied(false);
+    }
+  };
   const createDownloadName = () => {
     const uuid = crypto.randomUUID();
     const now = new Date();
@@ -109,6 +121,37 @@ export default function App() {
       const blob = pdf.output('blob');
       const file = new File([blob], fileName, { type: 'application/pdf' });
 
+      if (isMobileDevice()) {
+        type SaveFilePickerWindow = Window & {
+          showSaveFilePicker?: (options?: {
+            suggestedName?: string;
+            types?: Array<{
+              description?: string;
+              accept: Record<string, string[]>;
+            }>;
+          }) => Promise<{ createWritable: () => Promise<{
+            write: (data: Blob) => Promise<void>;
+            close: () => Promise<void>;
+          }> }>;
+        };
+
+        const saveFilePickerWindow = window as SaveFilePickerWindow;
+        if (typeof saveFilePickerWindow.showSaveFilePicker === 'function') {
+          const handle = await saveFilePickerWindow.showSaveFilePicker({
+            suggestedName: fileName,
+            types: [{
+              description: 'PDF Document',
+              accept: { 'application/pdf': ['.pdf'] },
+            }],
+          });
+          const writable = await handle.createWritable();
+          await writable.write(blob);
+          await writable.close();
+          setPdfMessage(`Đã lưu ${fileName}`);
+          return;
+        }
+      }
+
       if (
         isMobileDevice() &&
         navigator.share &&
@@ -119,18 +162,19 @@ export default function App() {
           files: [file],
           title: title || 'Đề kiểm tra từ vựng',
         });
-        setPdfMessage('Đã mở cửa sổ chia sẻ PDF.');
-      } else {
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-        setPdfMessage(`Đã tải ${fileName}`);
+        setPdfMessage('Đã mở cửa sổ chia sẻ hoặc lưu PDF.');
+        return;
       }
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setPdfMessage(`Đã tải ${fileName}`);
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
         setPdfMessage('Đã hủy chia sẻ PDF.');
@@ -349,6 +393,15 @@ export default function App() {
             >
               In đề / Lưu PDF (hộp thoại máy in)
             </button>
+          )}
+          {isZaloWebView() && (
+            <div className="zalo-download-note">
+              <strong>Liên kết đang mở trong Zalo</strong>
+              <span>Để tải PDF ổn định, hãy mở trang bằng Chrome hoặc Safari.</span>
+              <button type="button" onClick={copySiteLink}>
+                {linkCopied ? 'Đã sao chép liên kết' : 'Sao chép liên kết'}
+              </button>
+            </div>
           )}
           <p className="print-note" role="status">
             {pdfMessage ||
