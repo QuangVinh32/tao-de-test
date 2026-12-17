@@ -4,8 +4,11 @@ import { useState } from 'react';
 
 type Direction = 'ko-vi' | 'vi-ko' | 'mixed';
 type VocabularyRow = { id: number; ko: string; vi: string };
+type SentenceRow = { id: number; vi: string };
 
 const ROWS_PER_PAGE = 12;
+const SENTENCES_PER_PAGE = 6;
+const SENTENCES_ON_VOCABULARY_PAGE = 3;
 const emptyRows = Array.from({ length: 8 }, (_, id) => ({ id, ko: '', vi: '' }));
 
 export default function App() {
@@ -15,11 +18,30 @@ export default function App() {
   const [title, setTitle] = useState('Đề kiểm tra từ vựng tiếng Hàn');
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfMessage, setPdfMessage] = useState('');
+  const [sentenceRows, setSentenceRows] = useState<SentenceRow[]>([]);
+  const [nextSentenceId, setNextSentenceId] = useState(1);
 
   const words = rows.filter((row) => row.ko.trim() || row.vi.trim());
   const pages = Array.from({ length: Math.ceil(words.length / ROWS_PER_PAGE) }, (_, page) =>
     words.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE)
   );
+  const sentences = sentenceRows.filter((row) => row.vi.trim());
+  const remainingSentences = sentences.slice(
+    pages.length > 0 ? SENTENCES_ON_VOCABULARY_PAGE : 0
+  );
+  const remainingSentencePages = Array.from(
+    { length: Math.ceil(remainingSentences.length / SENTENCES_PER_PAGE) },
+    (_, page) =>
+      remainingSentences.slice(
+        page * SENTENCES_PER_PAGE,
+        (page + 1) * SENTENCES_PER_PAGE
+      )
+  );
+  const totalPreviewPages = Math.max(
+    pages.length + remainingSentencePages.length,
+    sentences.length > 0 ? 1 : 1
+  );
+  const hasContent = words.length > 0 || sentences.length > 0;
   const isMobileDevice = () =>
     window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
   const createDownloadName = () => {
@@ -130,6 +152,21 @@ export default function App() {
 
   const removeRow = (id: number) => {
     setRows((current) => current.filter((row) => row.id !== id));
+  };
+
+  const addSentence = () => {
+    setSentenceRows((current) => [...current, { id: nextSentenceId, vi: '' }]);
+    setNextSentenceId((current) => current + 1);
+  };
+
+  const updateSentence = (id: number, value: string) => {
+    setSentenceRows((current) =>
+      current.map((row) => (row.id === id ? { ...row, vi: value } : row))
+    );
+  };
+
+  const removeSentence = (id: number) => {
+    setSentenceRows((current) => current.filter((row) => row.id !== id));
   };
 
   const moveQuestion = (id: number, offset: -1 | 1) => {
@@ -259,11 +296,45 @@ export default function App() {
             ))}
           </div>
 
+          <div className="sentence-heading">
+            <div>
+              <h2>Câu dài</h2>
+              <p>{sentences.length} câu viết bằng tiếng Hàn</p>
+            </div>
+            <button type="button" className="add-row-button" onClick={addSentence}>
+              <span aria-hidden="true">+</span> Thêm câu
+            </button>
+          </div>
+
+          <div className="sentence-list">
+            {sentenceRows.map((row, index) => (
+              <div className="sentence-row" key={row.id}>
+                <span className="sentence-number">{String(index + 1).padStart(2, '0')}</span>
+                <textarea
+                  value={row.vi}
+                  onChange={(event) => updateSentence(row.id, event.target.value)}
+                  placeholder="Ví dụ: Tôi muốn ăn gì?"
+                  aria-label={`Câu tiếng Việt ${index + 1}`}
+                  rows={2}
+                />
+                <button
+                  type="button"
+                  className="sentence-remove"
+                  onClick={() => removeSentence(row.id)}
+                  aria-label={`Xóa câu ${index + 1}`}
+                  title="Xóa câu"
+                >
+                  ×
+                </button>
+              </div>
+            ))}
+          </div>
+
           <button
             type="button"
             className="print-button"
             onClick={downloadWorksheetPdf}
-            disabled={words.length === 0 || isGeneratingPdf}
+            disabled={!hasContent || isGeneratingPdf}
           >
             <span className="print-icon" aria-hidden="true">▤</span>
             {isGeneratingPdf ? 'Đang tạo PDF...' : 'Tải PDF'}
@@ -273,7 +344,7 @@ export default function App() {
               type="button"
               className="secondary-print-button"
               onClick={printWorksheet}
-              disabled={words.length === 0}
+              disabled={!hasContent}
             >
               In đề / Lưu PDF (hộp thoại máy in)
             </button>
@@ -292,10 +363,10 @@ export default function App() {
               <p className="eyebrow">XEM TRƯỚC BẢN IN</p>
               <h2>Đề của bạn</h2>
             </div>
-            <span className="page-count">{pages.length || 1} trang</span>
+            <span className="page-count">{totalPreviewPages} trang</span>
           </div>
 
-          {pages.length > 0 ? (
+          {hasContent ? (
             <div className="document-stack">
               {pages.map((pageRows, pageIndex) => (
                 <article className="paper-page" key={pageIndex}>
@@ -330,7 +401,65 @@ export default function App() {
                       })}
                     </tbody>
                   </table>
-                  <footer className="paper-footer"><span>Chúc bạn làm bài tốt!</span><span>{pageIndex + 1} / {pages.length}</span></footer>
+                  {pageIndex === pages.length - 1 && sentences.length > 0 && (
+                    <section className="inline-sentence-section">
+                      <h3 className="sentence-section-title">Viết câu bằng tiếng Hàn</h3>
+                      <div className="sentence-answer-list inline">
+                        {sentences.slice(0, SENTENCES_ON_VOCABULARY_PAGE).map((sentence, sentenceIndex) => (
+                          <div className="sentence-answer" key={sentence.id}>
+                            <div className="sentence-prompt">
+                              <span>{String(sentenceIndex + 1).padStart(2, '0')}.</span>
+                              <strong>{sentence.vi}</strong>
+                            </div>
+                            <div className="sentence-korean-line" />
+                            <div className="sentence-korean-line" />
+                          </div>
+                        ))}
+                      </div>
+                    </section>
+                  )}
+                  <footer className="paper-footer"><span>Chúc bạn làm bài tốt!</span><span>{pageIndex + 1} / {totalPreviewPages}</span></footer>
+                </article>
+              ))}
+              {remainingSentencePages.map((pageSentences, sentencePageIndex) => (
+                <article className="paper-page sentence-page" key={`sentence-${sentencePageIndex}`}>
+                  <div className="paper-kicker">DU HỌC CÙNG ALPHA <span>•</span> VIẾT CÂU TIẾNG HÀN</div>
+                  <h2 className="paper-title">{title || 'Đề kiểm tra từ vựng tiếng Hàn'}</h2>
+                  <div className="worksheet-meta">
+                    <div className="student-details">
+                      <span>Họ và tên: <i /></span>
+                      <span>Lớp: <i /></span>
+                      <span>Ngày: <i /></span>
+                    </div>
+                    <div className="score-box" aria-label="Ô ghi điểm">
+                      <span className="score-label">ĐIỂM</span>
+                      <span className="score-value" />
+                    </div>
+                  </div>
+                  <h3 className="sentence-section-title">Viết câu bằng tiếng Hàn</h3>
+                  <div className="sentence-answer-list">
+                    {pageSentences.map((sentence, sentenceIndex) => {
+                      const sentenceNumber =
+                        SENTENCES_ON_VOCABULARY_PAGE +
+                        sentencePageIndex * SENTENCES_PER_PAGE +
+                        sentenceIndex +
+                        1;
+                      return (
+                        <div className="sentence-answer" key={sentence.id}>
+                          <div className="sentence-prompt">
+                            <span>{String(sentenceNumber).padStart(2, '0')}.</span>
+                            <strong>{sentence.vi}</strong>
+                          </div>
+                          <div className="sentence-korean-line" />
+                          <div className="sentence-korean-line" />
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <footer className="paper-footer">
+                    <span>Chúc bạn làm bài tốt!</span>
+                    <span>{pages.length + sentencePageIndex + 1} / {totalPreviewPages}</span>
+                  </footer>
                 </article>
               ))}
             </div>
