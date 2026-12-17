@@ -20,6 +20,35 @@ export default function App() {
   const pages = Array.from({ length: Math.ceil(words.length / ROWS_PER_PAGE) }, (_, page) =>
     words.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE)
   );
+  const isMobileDevice = () =>
+    window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
+  const createDownloadName = () => {
+    const uuid = crypto.randomUUID();
+    const now = new Date();
+    const time = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+      '-',
+      String(now.getHours()).padStart(2, '0'),
+      String(now.getMinutes()).padStart(2, '0'),
+      String(now.getSeconds()).padStart(2, '0'),
+    ].join('');
+    return `De_${uuid}_${time}`;
+  };
+
+  const printWorksheet = () => {
+    const originalTitle = document.title;
+    document.title = createDownloadName();
+    window.addEventListener(
+      'afterprint',
+      () => {
+        document.title = originalTitle;
+      },
+      { once: true }
+    );
+    window.print();
+  };
 
   const downloadWorksheetPdf = async () => {
     if (isGeneratingPdf) return;
@@ -53,17 +82,12 @@ export default function App() {
         pdf.addImage(image, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
       }
 
-      const safeTitle = (title || 'de-kiem-tra-tu-vung')
-        .normalize('NFKD')
-        .replace(/[^\w\s-]/g, '')
-        .trim()
-        .replace(/\s+/g, '-')
-        .toLowerCase();
-      const fileName = `${safeTitle || 'de-kiem-tra-tu-vung'}.pdf`;
+      const fileName = `${createDownloadName()}.pdf`;
       const blob = pdf.output('blob');
       const file = new File([blob], fileName, { type: 'application/pdf' });
 
       if (
+        isMobileDevice() &&
         navigator.share &&
         typeof navigator.canShare === 'function' &&
         navigator.canShare({ files: [file] })
@@ -235,12 +259,30 @@ export default function App() {
             ))}
           </div>
 
-          <button type="button" className="print-button" onClick={downloadWorksheetPdf} disabled={words.length === 0 || isGeneratingPdf}>
+          <button
+            type="button"
+            className="print-button"
+            onClick={downloadWorksheetPdf}
+            disabled={words.length === 0 || isGeneratingPdf}
+          >
             <span className="print-icon" aria-hidden="true">▤</span>
             {isGeneratingPdf ? 'Đang tạo PDF...' : 'Tải PDF'}
           </button>
+          {!isMobileDevice() && (
+            <button
+              type="button"
+              className="secondary-print-button"
+              onClick={printWorksheet}
+              disabled={words.length === 0}
+            >
+              In đề / Lưu PDF (hộp thoại máy in)
+            </button>
+          )}
           <p className="print-note" role="status">
-            {pdfMessage || 'Trên điện thoại, bấm Tải PDF để tạo file trực tiếp.'}
+            {pdfMessage ||
+              (isMobileDevice()
+                ? 'Trên điện thoại, bấm Tải PDF để tạo file trực tiếp.'
+                : 'Bấm Tải PDF để tự đặt tên và tải file, không cần nhập tên thủ công.')}
           </p>
         </aside>
 

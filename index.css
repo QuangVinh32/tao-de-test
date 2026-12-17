@@ -84,6 +84,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid #8acba3; outline-
 .print-button:hover:not(:disabled) { transform: translateY(-1px); background: var(--accent-dark); }
 .print-button:disabled { cursor: not-allowed; opacity: .48; }
 .print-icon { font-size: 16px; }
+.secondary-print-button { width: 100%; min-height: 38px; margin-top: 7px; border: 1px solid #a8cbb2; border-radius: 4px; background: #fff; color: #26734a; font-size: 12px; font-weight: 650; }
+.secondary-print-button:hover:not(:disabled) { background: #edf7f0; }
+.secondary-print-button:disabled { cursor: not-allowed; opacity: .48; }
 .print-note { margin: 8px 0 0; color: #8a938f; font-size: 10px; text-align: center; }
 
 .preview-panel { min-width: 0; padding: 26px clamp(20px, 4vw, 58px) 48px; background: #e3eee6; }
