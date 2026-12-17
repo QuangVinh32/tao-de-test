@@ -82,6 +82,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .row-number { padding-bottom: 11px; color: #8e9e92; font-size: 10px; font-variant-numeric: tabular-nums; }
 .vocab-input-wrap { min-width: 0; display: grid; gap: 4px; color: #7b8d80; font-size: 9px; font-weight: 700; letter-spacing: .45px; }
 .vocab-input-wrap input { width: 100%; height: 35px; min-width: 0; padding: 0 8px; border: 1px solid #d7e3da; border-radius: 3px; background: #fff; color: #293e31; font-size: 12px; }
+.vocab-input-wrap input.korean-vocab-input { color: #000; }
 .vocab-input-wrap input::placeholder { color: #adbcaf; }
 .vocab-input-wrap input:disabled { cursor: not-allowed; background: #edf2ee; color: #8e9e92; }
 .row-actions { display: flex; align-items: center; gap: 1px; }
@@ -124,7 +125,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .student-details { flex: 1; display: grid; grid-template-columns: 1.6fr .8fr 1fr; gap: 15px; margin: 0; color: #404b47; font-size: 10px; }
 .student-details span { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
 .student-details i { flex: 1; border-bottom: 1px solid #aeb8b2; transform: translateY(1px); }
-.pdf-render .student-details i { transform: translateY(5px); }
+.pdf-render .student-details i { transform: translateY(6px); }
 .score-box { width: 62px; height: 50px; flex: none; display: grid; grid-template-rows: 17px 1fr; border: 1px solid #829287; text-align: center; }
 .score-label { display: grid; place-items: center; border-bottom: 1px solid #cbd6ce; color: #53675a; font-size: 8px; font-weight: 700; }
 .score-value { display: block; }
@@ -132,10 +133,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .worksheet-table th { height: 30px; border: 1px solid #bdcfc1; background: #f0f5f0; color: #566a5c; font-size: 9px; font-weight: 750; letter-spacing: .7px; text-align: left; }
 .worksheet-table td { height: 47px; border: 1px solid #cdd9cf; padding: 6px 9px; vertical-align: middle; overflow-wrap: anywhere; }
 .worksheet-table th:first-child, .worksheet-table td:first-child { width: 42px; text-align: center; }
-.worksheet-table td:first-child { color: #89998d; font-size: 10px; }
+.worksheet-table:not(.compact-vocabulary-table) td:first-child { color: #89998d; font-size: 10px; }
 .compact-vocabulary-table { table-layout: fixed; font-size: 11px; }
 .compact-vocabulary-table th { height: 27px; text-align: center; }
 .compact-vocabulary-table td { height: 38px; padding: 4px 7px; text-align: left; }
+.compact-vocabulary-table td:first-child { color: #000; }
 .compact-vocabulary-table th:nth-child(odd),
 .compact-vocabulary-table td:nth-child(odd) { width: 25%; }
 .compact-vocabulary-table th:nth-child(even),

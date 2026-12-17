@@ -384,6 +384,7 @@ export default function App() {
                 <label className="vocab-input-wrap">
                   <span>한국어</span>
                   <input
+                    className="korean-vocab-input"
                     value={row.ko}
                     onChange={(event) => updateRow(row.id, 'ko', event.target.value)}
                     placeholder="안녕하세요"
