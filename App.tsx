@@ -1,6 +1,6 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 
 type Direction = 'ko-vi' | 'vi-ko' | 'mixed';
 type VocabularyRow = { id: number; ko: string; vi: string };
@@ -16,6 +16,110 @@ const koreanKeyboardRows = [
   [['A', 'ㅁ'], ['S', 'ㄴ'], ['D', 'ㅇ'], ['F', 'ㄹ'], ['G', 'ㅎ'], ['H', 'ㅗ'], ['J', 'ㅓ'], ['K', 'ㅏ'], ['L', 'ㅣ']],
   [['Z', 'ㅋ'], ['X', 'ㅌ'], ['C', 'ㅊ'], ['V', 'ㅍ'], ['B', 'ㅠ'], ['N', 'ㅜ'], ['M', 'ㅡ']],
 ];
+const shiftedKoreanKeys: Record<string, string> = {
+  Q: 'ㅃ',
+  W: 'ㅉ',
+  E: 'ㄸ',
+  R: 'ㄲ',
+  T: 'ㅆ',
+  O: 'ㅒ',
+  P: 'ㅖ',
+};
+const koreanInitialIndexes: Record<string, number> = {
+  ㄱ: 0, ㄲ: 1, ㄴ: 2, ㄷ: 3, ㄸ: 4, ㄹ: 5, ㅁ: 6, ㅂ: 7, ㅃ: 8,
+  ㅅ: 9, ㅆ: 10, ㅇ: 11, ㅈ: 12, ㅉ: 13, ㅊ: 14, ㅋ: 15, ㅌ: 16,
+  ㅍ: 17, ㅎ: 18,
+};
+const koreanVowelIndexes: Record<string, number> = {
+  ㅏ: 0, ㅐ: 1, ㅑ: 2, ㅒ: 3, ㅓ: 4, ㅔ: 5, ㅕ: 6, ㅖ: 7, ㅗ: 8,
+  ㅘ: 9, ㅙ: 10, ㅚ: 11, ㅛ: 12, ㅜ: 13, ㅝ: 14, ㅞ: 15, ㅟ: 16,
+  ㅠ: 17, ㅡ: 18, ㅢ: 19, ㅣ: 20,
+};
+const koreanFinalIndexes: Record<string, number> = {
+  ㄱ: 1, ㄲ: 2, ㄳ: 3, ㄴ: 4, ㄵ: 5, ㄶ: 6, ㄷ: 7, ㄹ: 8, ㄺ: 9,
+  ㄻ: 10, ㄼ: 11, ㄽ: 12, ㄾ: 13, ㄿ: 14, ㅀ: 15, ㅁ: 16, ㅂ: 17,
+  ㅄ: 18, ㅅ: 19, ㅆ: 20, ㅇ: 21, ㅈ: 22, ㅊ: 23, ㅋ: 24, ㅌ: 25,
+  ㅍ: 26, ㅎ: 27,
+};
+const koreanCompoundInitials: Record<string, string> = {
+  ㄱㄱ: 'ㄲ', ㄷㄷ: 'ㄸ', ㅂㅂ: 'ㅃ', ㅅㅅ: 'ㅆ', ㅈㅈ: 'ㅉ',
+};
+const koreanCompoundVowels: Record<string, string> = {
+  ㅗㅏ: 'ㅘ', ㅗㅐ: 'ㅙ', ㅗㅣ: 'ㅚ', ㅜㅓ: 'ㅝ', ㅜㅔ: 'ㅞ',
+  ㅜㅣ: 'ㅟ', ㅡㅣ: 'ㅢ', ㅏㅣ: 'ㅐ', ㅑㅣ: 'ㅒ', ㅓㅣ: 'ㅔ', ㅕㅣ: 'ㅖ',
+};
+const koreanCompoundFinals: Record<string, string> = {
+  ㄱㅅ: 'ㄳ', ㄴㅈ: 'ㄵ', ㄴㅎ: 'ㄶ', ㄹㄱ: 'ㄺ', ㄹㅁ: 'ㄻ',
+  ㄹㅂ: 'ㄼ', ㄹㅅ: 'ㄽ', ㄹㅌ: 'ㄾ', ㄹㅍ: 'ㄿ', ㄹㅎ: 'ㅀ', ㅂㅅ: 'ㅄ',
+};
+
+function composeKoreanJamo(sequence: string) {
+  let composed = '';
+  let index = 0;
+
+  while (index < sequence.length) {
+    let initial: string;
+    if (koreanVowelIndexes[sequence[index]] !== undefined) {
+      initial = 'ㅇ';
+    } else if (koreanInitialIndexes[sequence[index]] !== undefined) {
+      const doubledInitial = koreanCompoundInitials[sequence.slice(index, index + 2)];
+      if (doubledInitial && koreanVowelIndexes[sequence[index + 2]] !== undefined) {
+        initial = doubledInitial;
+        index += 2;
+      } else {
+        initial = sequence[index];
+        index += 1;
+      }
+    } else {
+      composed += sequence[index];
+      index += 1;
+      continue;
+    }
+
+    let vowel = sequence[index];
+    if (koreanVowelIndexes[vowel] === undefined) {
+      composed += initial;
+      continue;
+    }
+    index += 1;
+
+    while (index < sequence.length) {
+      const combinedVowel = koreanCompoundVowels[`${vowel}${sequence[index]}`];
+      if (!combinedVowel) break;
+      vowel = combinedVowel;
+      index += 1;
+    }
+
+    let final = '';
+    const candidateFinal = sequence[index];
+    if (koreanFinalIndexes[candidateFinal] !== undefined) {
+      const candidateCluster = koreanCompoundFinals[
+        `${candidateFinal}${sequence[index + 1] ?? ''}`
+      ];
+      if (
+        candidateCluster &&
+        koreanVowelIndexes[sequence[index + 2]] === undefined
+      ) {
+        final = candidateCluster;
+        index += 2;
+      } else if (koreanVowelIndexes[sequence[index + 1]] === undefined) {
+        final = candidateFinal;
+        index += 1;
+      }
+    }
+
+    const syllableCode =
+      0xac00 +
+      ((koreanInitialIndexes[initial] * 21 + koreanVowelIndexes[vowel]) * 28) +
+      (koreanFinalIndexes[final] ?? 0);
+    composed += String.fromCharCode(syllableCode);
+  }
+
+  return composed;
+}
+
+type ActiveKoreanInput = { input: HTMLInputElement; updateValue: (value: string) => void };
+type KoreanComposition = ActiveKoreanInput & { start: number; jamo: string; output: string };
 
 function WorksheetHeader({
   title,
@@ -63,9 +167,13 @@ export default function App() {
   const [pdfMessage, setPdfMessage] = useState('');
   const [showKoreanKeyboard, setShowKoreanKeyboard] = useState(false);
   const [dictionaryQuery, setDictionaryQuery] = useState('');
+  const [isKoreanShifted, setIsKoreanShifted] = useState(false);
+  const [keyboardNotice, setKeyboardNotice] = useState('Chọn ô tiếng Hàn rồi bấm phím để nhập.');
   const [sentenceRows, setSentenceRows] = useState<SentenceRow[]>([]);
   const [nextSentenceId, setNextSentenceId] = useState(1);
   const [linkCopied, setLinkCopied] = useState(false);
+  const activeKoreanInputRef = useRef<ActiveKoreanInput | null>(null);
+  const koreanCompositionRef = useRef<KoreanComposition | null>(null);
 
   const words = rows.filter((row) => row.ko.trim() || row.vi.trim());
   const pages = Array.from({ length: Math.ceil(words.length / ROWS_PER_PAGE) }, (_, page) =>
@@ -281,6 +389,101 @@ export default function App() {
     setRows((current) => current.map((row) => (row.id === id ? { ...row, [field]: value } : row)));
   };
 
+  const updateKoreanInput = (
+    activeInput: ActiveKoreanInput,
+    value: string,
+    caretPosition: number
+  ) => {
+    activeInput.updateValue(value);
+    window.requestAnimationFrame(() => {
+      if (activeInput.input.isConnected) {
+        activeInput.input.focus();
+        activeInput.input.setSelectionRange(caretPosition, caretPosition);
+      }
+    });
+  };
+
+  const insertKoreanJamo = (jamo: string) => {
+    const activeInput = activeKoreanInputRef.current;
+    if (!activeInput || activeInput.input.disabled) {
+      setKeyboardNotice('Hãy chọn ô tiếng Hàn cần nhập trước.');
+      return;
+    }
+
+    const { input } = activeInput;
+    const selectionStart = input.selectionStart ?? input.value.length;
+    const selectionEnd = input.selectionEnd ?? selectionStart;
+    const previousComposition = koreanCompositionRef.current;
+    const canContinueComposition =
+      previousComposition?.input === input &&
+      selectionStart === previousComposition.start + previousComposition.output.length &&
+      selectionEnd === selectionStart;
+    const start = canContinueComposition ? previousComposition.start : selectionStart;
+    const end = canContinueComposition
+      ? previousComposition.start + previousComposition.output.length
+      : selectionEnd;
+    const jamoSequence = canContinueComposition
+      ? previousComposition.jamo + jamo
+      : jamo;
+    const output = composeKoreanJamo(jamoSequence);
+    const nextValue = input.value.slice(0, start) + output + input.value.slice(end);
+    const caretPosition = start + output.length;
+
+    koreanCompositionRef.current = { ...activeInput, start, jamo: jamoSequence, output };
+    updateKoreanInput(activeInput, nextValue, caretPosition);
+    setKeyboardNotice('Đang nhập tiếng Hàn.');
+  };
+
+  const insertKoreanSpace = () => {
+    const activeInput = activeKoreanInputRef.current;
+    if (!activeInput || activeInput.input.disabled) {
+      setKeyboardNotice('Hãy chọn ô tiếng Hàn cần nhập trước.');
+      return;
+    }
+
+    const { input } = activeInput;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? start;
+    const nextValue = `${input.value.slice(0, start)} ${input.value.slice(end)}`;
+    koreanCompositionRef.current = null;
+    updateKoreanInput(activeInput, nextValue, start + 1);
+  };
+
+  const removeKoreanCharacter = () => {
+    const activeInput = activeKoreanInputRef.current;
+    if (!activeInput || activeInput.input.disabled) {
+      setKeyboardNotice('Hãy chọn ô tiếng Hàn cần sửa trước.');
+      return;
+    }
+
+    const { input } = activeInput;
+    const start = input.selectionStart ?? input.value.length;
+    const end = input.selectionEnd ?? start;
+    const previousComposition = koreanCompositionRef.current;
+    if (
+      previousComposition?.input === input &&
+      start === previousComposition.start + previousComposition.output.length &&
+      end === start
+    ) {
+      const jamoSequence = previousComposition.jamo.slice(0, -1);
+      const output = composeKoreanJamo(jamoSequence);
+      const nextValue =
+        input.value.slice(0, previousComposition.start) +
+        output +
+        input.value.slice(previousComposition.start + previousComposition.output.length);
+      koreanCompositionRef.current = jamoSequence
+        ? { ...activeInput, start: previousComposition.start, jamo: jamoSequence, output }
+        : null;
+      updateKoreanInput(activeInput, nextValue, previousComposition.start + output.length);
+      return;
+    }
+
+    const deleteStart = start === end ? Math.max(0, start - 1) : start;
+    const nextValue = input.value.slice(0, deleteStart) + input.value.slice(end);
+    koreanCompositionRef.current = null;
+    updateKoreanInput(activeInput, nextValue, deleteStart);
+  };
+
   const addRow = () => {
     setRows((current) => [...current, { id: nextId, ko: '', vi: '' }]);
     setNextId((current) => current + 1);
@@ -424,17 +627,60 @@ export default function App() {
             <div className="korean-keyboard">
               {koreanKeyboardRows.map((row, rowIndex) => (
                 <div className="korean-keyboard-row" key={rowIndex}>
-                  {row.map(([latin, hangul]) => (
-                    <div className="korean-key" key={latin}>
+                  {row.map(([latin, hangul]) => {
+                    const character = isKoreanShifted
+                      ? shiftedKoreanKeys[latin] ?? hangul
+                      : hangul;
+                    return (
+                    <button
+                      type="button"
+                      className="korean-key"
+                      key={latin}
+                      aria-label={`Nhập ${character}, phím ${latin}`}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => {
+                        insertKoreanJamo(character);
+                        setIsKoreanShifted(false);
+                      }}
+                    >
                       <span>{latin}</span>
-                      <strong>{hangul}</strong>
-                    </div>
-                  ))}
+                      <strong>{character}</strong>
+                    </button>
+                    );
+                  })}
                 </div>
               ))}
             </div>
-            <p className="keyboard-guide-note">
-              Giữ Shift để nhập phụ âm kép như ㅃ, ㄸ, ㄲ, ㅆ hoặc nguyên âm ㅒ, ㅖ.
+            <div className="korean-keyboard-controls">
+              <button
+                type="button"
+                className={`keyboard-control-button${isKoreanShifted ? ' active' : ''}`}
+                aria-pressed={isKoreanShifted}
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={() => setIsKoreanShifted((shifted) => !shifted)}
+              >
+                Shift
+              </button>
+              <button
+                type="button"
+                className="keyboard-control-button keyboard-space-button"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={insertKoreanSpace}
+              >
+                Dấu cách
+              </button>
+              <button
+                type="button"
+                className="keyboard-control-button keyboard-backspace-button"
+                aria-label="Xóa một ký tự tiếng Hàn"
+                onMouseDown={(event) => event.preventDefault()}
+                onClick={removeKoreanCharacter}
+              >
+                ⌫
+              </button>
+            </div>
+            <p className="keyboard-guide-note" role="status">
+              {keyboardNotice}
             </p>
           </section>
         )}
@@ -451,9 +697,22 @@ export default function App() {
           <label className="field-label" htmlFor="worksheet-title">Tiêu đề đề</label>
           <input
             id="worksheet-title"
-            className="title-input"
+            className="title-input korean-vocab-input"
             value={title}
-            onChange={(event) => setTitle(event.target.value)}
+            onFocus={(event) => {
+              if (activeKoreanInputRef.current?.input !== event.currentTarget) {
+                koreanCompositionRef.current = null;
+              }
+              activeKoreanInputRef.current = {
+                input: event.currentTarget,
+                updateValue: setTitle,
+              };
+              setKeyboardNotice('Đang nhập tiêu đề đề.');
+            }}
+            onChange={(event) => {
+              koreanCompositionRef.current = null;
+              setTitle(event.target.value);
+            }}
             maxLength={70}
           />
           <label className="field-label duration-label" htmlFor="worksheet-duration">
@@ -518,7 +777,20 @@ export default function App() {
                   <input
                     className="korean-vocab-input"
                     value={row.ko}
-                    onChange={(event) => updateRow(row.id, 'ko', event.target.value)}
+                    onFocus={(event) => {
+                      if (activeKoreanInputRef.current?.input !== event.currentTarget) {
+                        koreanCompositionRef.current = null;
+                      }
+                      activeKoreanInputRef.current = {
+                        input: event.currentTarget,
+                        updateValue: (value) => updateRow(row.id, 'ko', value),
+                      };
+                      setKeyboardNotice(`Đang nhập ở ô tiếng Hàn dòng ${index + 1}.`);
+                    }}
+                    onChange={(event) => {
+                      koreanCompositionRef.current = null;
+                      updateRow(row.id, 'ko', event.target.value);
+                    }}
                     placeholder="안녕하세요"
                     aria-label={`Từ tiếng Hàn dòng ${index + 1}`}
                     disabled={

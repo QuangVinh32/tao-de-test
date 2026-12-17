@@ -65,9 +65,15 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .keyboard-guide-heading span { color: #718177; font-size: 11px; }
 .korean-keyboard { display: grid; gap: 5px; }
 .korean-keyboard-row { display: flex; gap: 5px; }
-.korean-key { position: relative; display: grid; min-width: 0; height: 44px; flex: 1; place-items: center; padding-top: 5px; border: 1px solid #d5e0d8; border-radius: 5px; background: #f7fbf8; }
+.korean-key { position: relative; display: grid; min-width: 0; height: 44px; flex: 1; place-items: center; padding: 5px 0 0; border: 1px solid #d5e0d8; border-radius: 5px; background: #f7fbf8; color: inherit; font: inherit; cursor: pointer; }
+.korean-key:hover { border-color: #01a54f; background: #e7f5eb; }
+.korean-key:active { background: #d7eddf; }
 .korean-key > span { position: absolute; top: 3px; left: 5px; color: #788a7d; font-size: 8px; }
 .korean-key strong { color: #01a54f; font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 17px; }
+.korean-keyboard-controls { display: grid; grid-template-columns: 1fr 2fr 44px; gap: 5px; margin-top: 5px; }
+.keyboard-control-button { min-height: 34px; border: 1px solid #d5e0d8; border-radius: 5px; background: #f7fbf8; color: #354b3c; font-size: 11px; }
+.keyboard-control-button:hover, .keyboard-control-button.active { border-color: #01a54f; background: #e7f5eb; }
+.keyboard-backspace-button { font-size: 17px; }
 .keyboard-guide-note { margin: 10px 0 0; color: #59695e; font-size: 10px; line-height: 1.45; }
 
 .workspace { display: grid; grid-template-columns: minmax(410px, 490px) minmax(0, 1fr); min-height: calc(100vh - 58px); }
