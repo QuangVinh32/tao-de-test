@@ -125,6 +125,24 @@ export default function App() {
             clonedPage.style.setProperty('margin', '0');
             clonedPage.style.setProperty('padding', '15mm 16mm 13mm');
             clonedPage.style.setProperty('box-shadow', 'none');
+
+            const textElements = Array.from(clonedPage.querySelectorAll<HTMLElement>('*'))
+              .filter((element) =>
+                Array.from(element.childNodes).some(
+                  (node) => node.nodeType === 3 && Boolean(node.textContent?.trim())
+                )
+              )
+              .map((element) => ({
+                element,
+                fontSize: _document.defaultView?.getComputedStyle(element).fontSize,
+              }));
+
+            textElements.forEach(({ element, fontSize }) => {
+              const size = Number.parseFloat(fontSize ?? '');
+              if (Number.isFinite(size)) {
+                element.style.setProperty('font-size', `${size + 2}px`);
+              }
+            });
           },
         });
         const image = canvas.toDataURL('image/png');
@@ -513,12 +531,12 @@ export default function App() {
                                 return [
                                   <td key={`${row.id}-ko`}>
                                     {rowDirection === 'ko-vi'
-                                      ? row.ko
+                                      ? <span className="worksheet-word">{row.ko}</span>
                                       : <span className="answer-line" />}
                                   </td>,
                                   <td key={`${row.id}-vi`}>
                                     {rowDirection === 'vi-ko'
-                                      ? row.vi
+                                      ? <span className="worksheet-word">{row.vi}</span>
                                       : <span className="answer-line" />}
                                   </td>,
                                 ];

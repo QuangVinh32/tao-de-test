@@ -140,6 +140,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .compact-vocabulary-table td:nth-child(odd) { width: 25%; }
 .compact-vocabulary-table th:nth-child(even),
 .compact-vocabulary-table td:nth-child(even) { width: 25%; }
+.pdf-render .worksheet-word { display: inline-block; transform: translateY(-8px); }
 .answer-line { display: block; width: 100%; height: 22px; border-bottom: 1px solid #aab8ad; }
 .sentence-section-title { margin: 4px 0 12px; color: #20352c; font-size: 14px; }
 .sentence-answer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
