@@ -386,7 +386,7 @@ export default function App() {
                   <input value={row.ko} onChange={(event) => updateRow(row.id, 'ko', event.target.value)} placeholder="안녕하세요" aria-label={`Từ tiếng Hàn dòng ${index + 1}`} disabled={direction === 'mixed' && Boolean(row.vi.trim()) && !row.ko.trim()} />
                 </label>
                 <label className="vocab-input-wrap">
-                  <span>TIẾNG VIỆT</span>
+                  <span>베트남어</span>
                   <input value={row.vi} onChange={(event) => updateRow(row.id, 'vi', event.target.value)} placeholder="xin chào" aria-label={`Nghĩa tiếng Việt dòng ${index + 1}`} disabled={direction === 'mixed' && Boolean(row.ko.trim()) && !row.vi.trim()} />
                 </label>
                 <div className="row-actions">
