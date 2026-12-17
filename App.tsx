@@ -1,6 +1,6 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 
 type Direction = 'ko-vi' | 'vi-ko' | 'mixed';
 type VocabularyRow = { id: number; ko: string; vi: string };
@@ -11,6 +11,11 @@ const PAIRS_PER_ROW = 2;
 const SENTENCES_PER_PAGE = 12;
 const MAX_INLINE_SENTENCES = 12;
 const emptyRows = Array.from({ length: 8 }, (_, id) => ({ id, ko: '', vi: '' }));
+const koreanKeyboardRows = [
+  [['Q', 'ㅂ'], ['W', 'ㅈ'], ['E', 'ㄷ'], ['R', 'ㄱ'], ['T', 'ㅅ'], ['Y', 'ㅛ'], ['U', 'ㅕ'], ['I', 'ㅑ'], ['O', 'ㅐ'], ['P', 'ㅔ']],
+  [['A', 'ㅁ'], ['S', 'ㄴ'], ['D', 'ㅇ'], ['F', 'ㄹ'], ['G', 'ㅎ'], ['H', 'ㅗ'], ['J', 'ㅓ'], ['K', 'ㅏ'], ['L', 'ㅣ']],
+  [['Z', 'ㅋ'], ['X', 'ㅌ'], ['C', 'ㅊ'], ['V', 'ㅍ'], ['B', 'ㅠ'], ['N', 'ㅜ'], ['M', 'ㅡ']],
+];
 
 function WorksheetHeader({
   title,
@@ -53,9 +58,11 @@ export default function App() {
   const [nextId, setNextId] = useState(emptyRows.length);
   const [direction, setDirection] = useState<Direction>('mixed');
   const [title, setTitle] = useState('Đề kiểm tra từ vựng tiếng Hàn');
-  const [durationMinutes, setDurationMinutes] = useState(30);
+  const [durationMinutes, setDurationMinutes] = useState<number | ''>(30);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfMessage, setPdfMessage] = useState('');
+  const [showKoreanKeyboard, setShowKoreanKeyboard] = useState(false);
+  const [dictionaryQuery, setDictionaryQuery] = useState('');
   const [sentenceRows, setSentenceRows] = useState<SentenceRow[]>([]);
   const [nextSentenceId, setNextSentenceId] = useState(1);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -88,6 +95,7 @@ export default function App() {
   );
   const hasContent = words.length > 0 || sentences.length > 0;
   const totalPoints = (words.length + sentences.length) * 0.5;
+  const worksheetDuration = durationMinutes === '' ? 30 : durationMinutes;
   const isMobileDevice = () =>
     window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
   const isZaloWebView = () =>
@@ -100,6 +108,17 @@ export default function App() {
     } catch {
       setLinkCopied(false);
     }
+  };
+  const searchKoreanDictionary = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const query = dictionaryQuery.trim();
+    if (!query) return;
+
+    window.open(
+      `https://dict.naver.com/vikodict/#/search?query=${encodeURIComponent(query)}`,
+      '_blank',
+      'noopener,noreferrer'
+    );
   };
   const createDownloadName = () => {
     const uuid = crypto.randomUUID();
@@ -357,12 +376,68 @@ export default function App() {
 
   return (
     <main className="app-shell">
+      <div className="dictionary-search-bar">
+        <form className="dictionary-search-form" onSubmit={searchKoreanDictionary}>
+          <label className="sr-only" htmlFor="korean-dictionary-query">
+            Tra từ điển Hàn–Việt trên Naver
+          </label>
+          <input
+            id="korean-dictionary-query"
+            className="dictionary-search-input"
+            type="search"
+            value={dictionaryQuery}
+            onChange={(event) => setDictionaryQuery(event.target.value)}
+            placeholder="Tìm từ tiếng Hàn hoặc tiếng Việt..."
+          />
+          <button className="dictionary-search-button" type="submit">
+            Tra từ
+          </button>
+        </form>
+      </div>
       <header className="topbar">
         <a className="brand" href="#top" aria-label="Du học cùng Alpha - Soạn đề từ vựng">
           <span className="brand-mark">가</span>
           <span>DU HỌC CÙNG <b>ALPHA</b></span>
         </a>
-        <div className="topbar-meta"><span className="status-dot" /> Bản in A4</div>
+        <div className="topbar-actions">
+          <button
+            type="button"
+            className="keyboard-toggle"
+            aria-expanded={showKoreanKeyboard}
+            aria-controls="korean-keyboard-guide"
+            onClick={() => setShowKoreanKeyboard((visible) => !visible)}
+          >
+            <span aria-hidden="true">⌨</span> Bàn phím Hàn
+          </button>
+          <div className="topbar-meta"><span className="status-dot" /> Bản in A4</div>
+        </div>
+        {showKoreanKeyboard && (
+          <section
+            id="korean-keyboard-guide"
+            className="korean-keyboard-guide"
+            aria-label="Sơ đồ bàn phím tiếng Hàn"
+          >
+            <div className="keyboard-guide-heading">
+              <strong>Bàn phím tiếng Hàn</strong>
+              <span>Bố cục 2-set · gõ phím Latin để nhập Hangul</span>
+            </div>
+            <div className="korean-keyboard">
+              {koreanKeyboardRows.map((row, rowIndex) => (
+                <div className="korean-keyboard-row" key={rowIndex}>
+                  {row.map(([latin, hangul]) => (
+                    <div className="korean-key" key={latin}>
+                      <span>{latin}</span>
+                      <strong>{hangul}</strong>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <p className="keyboard-guide-note">
+              Giữ Shift để nhập phụ âm kép như ㅃ, ㄸ, ㄲ, ㅆ hoặc nguyên âm ㅒ, ㅖ.
+            </p>
+          </section>
+        )}
       </header>
 
       <section className="workspace" id="top">
@@ -392,7 +467,12 @@ export default function App() {
             max={300}
             value={durationMinutes}
             onChange={(event) =>
-              setDurationMinutes(Math.max(1, Number(event.target.value) || 1))
+              setDurationMinutes(event.target.value === '' ? '' : Number(event.target.value))
+            }
+            onBlur={() =>
+              setDurationMinutes((current) =>
+                current === '' ? 30 : Math.max(1, current)
+              )
             }
           />
 
@@ -565,7 +645,7 @@ export default function App() {
                 <article className="paper-page" key={pageIndex}>
                   <WorksheetHeader
                     title={title}
-                    durationMinutes={durationMinutes}
+                    durationMinutes={worksheetDuration}
                     totalPoints={totalPoints}
                   />
                   <div className="section-heading">
@@ -670,7 +750,7 @@ export default function App() {
                 <article className="paper-page sentence-page" key={`sentence-${sentencePageIndex}`}>
                   <WorksheetHeader
                     title={title}
-                    durationMinutes={durationMinutes}
+                    durationMinutes={worksheetDuration}
                     totalPoints={totalPoints}
                   />
                   <div className="section-heading">

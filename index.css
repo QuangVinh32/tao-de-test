@@ -31,6 +31,12 @@ button { cursor: pointer; }
 button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outline-offset: 2px; }
 
 .app-shell { min-height: 100vh; background: #e3eee6; }
+.dictionary-search-bar { display: flex; justify-content: center; padding: 9px 16px; border-bottom: 1px solid #d7e3da; background: #f7fbf8; }
+.dictionary-search-form { width: min(680px, 100%); display: flex; gap: 8px; }
+.dictionary-search-input { flex: 1; min-width: 0; height: 38px; padding: 0 12px; border: 1px solid #cbdacf; border-radius: 4px; background: #fff; color: #20352c; font-size: 13px; }
+.dictionary-search-button { min-width: 78px; padding: 0 14px; border: 1px solid #008a40; border-radius: 4px; background: #01a54f; color: #fff; font-size: 12px; font-weight: 700; }
+.dictionary-search-button:hover { background: #008a40; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
 .topbar {
 	position: sticky;
 	top: 0;
@@ -49,6 +55,20 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .brand-mark { display: grid; width: 28px; height: 28px; place-items: center; border: 1px solid #01a54f; border-radius: 50%; color: #f7fff9; font-size: 15px; }
 .topbar-meta { display: flex; align-items: center; gap: 8px; color: #003b20; font-size: 12px; }
 .status-dot { width: 7px; height: 7px; border-radius: 50%; background: #01a54f; }
+.topbar-actions { display: flex; align-items: center; gap: 12px; }
+.keyboard-toggle { display: inline-flex; align-items: center; gap: 5px; padding: 7px 10px; border: 1px solid #008a40; border-radius: 5px; background: #f7fff9; color: #003b20; font-size: 11px; font-weight: 650; }
+.keyboard-toggle:hover { background: #e7f5eb; }
+.keyboard-toggle span { font-size: 15px; }
+.korean-keyboard-guide { position: absolute; top: calc(100% + 8px); right: 14px; z-index: 21; width: min(440px, calc(100vw - 24px)); padding: 14px; border: 1px solid #c9d9ce; border-radius: 8px; background: #fff; box-shadow: 0 12px 30px #183d2d26; color: #20352c; }
+.keyboard-guide-heading { display: grid; gap: 3px; margin-bottom: 10px; }
+.keyboard-guide-heading strong { color: #20352c; font-size: 14px; }
+.keyboard-guide-heading span { color: #718177; font-size: 11px; }
+.korean-keyboard { display: grid; gap: 5px; }
+.korean-keyboard-row { display: flex; gap: 5px; }
+.korean-key { position: relative; display: grid; min-width: 0; height: 44px; flex: 1; place-items: center; padding-top: 5px; border: 1px solid #d5e0d8; border-radius: 5px; background: #f7fbf8; }
+.korean-key > span { position: absolute; top: 3px; left: 5px; color: #788a7d; font-size: 8px; }
+.korean-key strong { color: #01a54f; font-family: "Malgun Gothic", "Noto Sans KR", sans-serif; font-size: 17px; }
+.keyboard-guide-note { margin: 10px 0 0; color: #59695e; font-size: 10px; line-height: 1.45; }
 
 .workspace { display: grid; grid-template-columns: minmax(410px, 490px) minmax(0, 1fr); min-height: calc(100vh - 58px); }
 .editor-panel { padding: 28px 28px 24px; background: #f7fbf8; border-right: 1px solid #d3e1d7; }
@@ -127,15 +147,33 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .paper-subtitle .duration-text { color: #dc2626; }
 .paper-subtitle .subtitle-separator { padding: 0 4px; }
 .worksheet-meta { display: grid; grid-template-columns: minmax(0, 1fr) 28mm; align-items: center; gap: 5mm; margin-bottom: 15px; }
-.student-details { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px 20px; margin: 0; color: #404b47; font-size: 11px; }
+.student-details { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 12px 20px; margin: 0; color: #404b47; font-size: 11px; font-weight: 700; }
 .student-details span { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
 .student-details .student-name { grid-column: 1 / -1; }
 .student-details i { flex: 1; border-bottom: 1px solid #829287; transform: translateY(1px); }
 .pdf-render .student-details i { transform: translateY(6px); }
 .score-box { width: 28mm; height: 20mm; display: grid; grid-template-rows: 6mm 1fr; border: 1px solid #829287; }
 .score-label { display: flex; align-items: center; padding: 0 2mm; border-bottom: 1px solid #cbd6ce; color: #dc2626; font-size: 9px; font-weight: 700; }
-.pdf-render .score-label-text { display: inline-block; transform: translateY(-3px); }
+.pdf-render .score-label-text { display: inline-block; transform: translateY(-6px); }
 .score-value { display: block; }
+.pdf-render .student-details i,
+.pdf-render .score-box,
+.pdf-render .score-label,
+.pdf-render .worksheet-table th,
+.pdf-render .worksheet-table td,
+.pdf-render .answer-line,
+.pdf-render .sentence-korean-line,
+.pdf-render .inline-sentence-section,
+.pdf-render .paper-footer { border-color: #000; }
+.pdf-render .compact-vocabulary-table { border-collapse: separate; border-spacing: 0; }
+.pdf-render .compact-vocabulary-table th,
+.pdf-render .compact-vocabulary-table td {
+	border: 0;
+	border-right: .5px solid #000;
+	border-bottom: .5px solid #000;
+}
+.pdf-render .compact-vocabulary-table tr > :first-child { border-left: .5px solid #000; }
+.pdf-render .compact-vocabulary-table thead > tr:first-child > * { border-top: .5px solid #000; }
 .section-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 7px 12px; margin: 12px 0 8px; }
 .section-heading h3 { margin: 0; color: #26734a; font-size: 15px; font-weight: 750; }
 .section-heading span { color: #56635b; font-size: 11px; }
@@ -187,6 +225,11 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 
 @media (max-width: 480px) {
 	.topbar { padding: 0 15px; }
+	.topbar-actions { gap: 6px; }
+	.keyboard-toggle { gap: 3px; padding: 6px 7px; font-size: 10px; }
+	.dictionary-search-bar { padding: 8px 12px; }
+	.dictionary-search-input { height: 40px; font-size: 16px; }
+	.dictionary-search-button { min-width: 68px; padding-inline: 10px; }
 	.editor-panel { padding: 23px 15px; }
 	.direction-options { gap: 5px; }
 	.direction-option { padding: 7px 6px; font-size: 10px; }
