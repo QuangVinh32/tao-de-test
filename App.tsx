@@ -6,7 +6,8 @@ type Direction = 'ko-vi' | 'vi-ko' | 'mixed';
 type VocabularyRow = { id: number; ko: string; vi: string };
 type SentenceRow = { id: number; vi: string };
 
-const ROWS_PER_PAGE = 12;
+const ROWS_PER_PAGE = 24;
+const PAIRS_PER_ROW = 2;
 const SENTENCES_PER_PAGE = 6;
 const SENTENCES_ON_VOCABULARY_PAGE = 3;
 const emptyRows = Array.from({ length: 8 }, (_, id) => ({ id, ko: '', vi: '' }));
@@ -383,22 +384,52 @@ export default function App() {
                       <span className="score-value" />
                     </div>
                   </div>
-                  <table className="worksheet-table">
-                    <thead><tr><th className="number-column">STT</th><th>TIẾNG HÀN</th><th>TIẾNG VIỆT</th></tr></thead>
+                  <table className="worksheet-table compact-vocabulary-table">
+                    <thead>
+                      <tr>
+                        <th>TIẾNG HÀN</th>
+                        <th>TIẾNG VIỆT</th>
+                        <th>TIẾNG HÀN</th>
+                        <th>TIẾNG VIỆT</th>
+                      </tr>
+                    </thead>
                     <tbody>
-                      {pageRows.map((row, rowIndex) => {
-                        const wordIndex = pageIndex * ROWS_PER_PAGE + rowIndex;
-                        const rowDirection = direction === 'mixed'
-                          ? (row.vi.trim() && !row.ko.trim() ? 'vi-ko' : 'ko-vi')
-                          : direction;
-                        return (
-                          <tr key={row.id}>
-                            <td className="number-column">{String(wordIndex + 1).padStart(2, '0')}</td>
-                            <td>{rowDirection === 'ko-vi' ? row.ko : <span className="answer-line" />}</td>
-                            <td>{rowDirection === 'vi-ko' ? row.vi : <span className="answer-line" />}</td>
-                          </tr>
-                        );
-                      })}
+                      {Array.from(
+                        { length: Math.ceil(pageRows.length / PAIRS_PER_ROW) },
+                        (_, rowIndex) => {
+                          const pairRows = pageRows.slice(
+                            rowIndex * PAIRS_PER_ROW,
+                            (rowIndex + 1) * PAIRS_PER_ROW
+                          );
+                          return (
+                            <tr key={rowIndex}>
+                              {pairRows.flatMap((row) => {
+                                const rowDirection = direction === 'mixed'
+                                  ? (row.vi.trim() && !row.ko.trim() ? 'vi-ko' : 'ko-vi')
+                                  : direction;
+                                return [
+                                  <td key={`${row.id}-ko`}>
+                                    {rowDirection === 'ko-vi'
+                                      ? row.ko
+                                      : <span className="answer-line" />}
+                                  </td>,
+                                  <td key={`${row.id}-vi`}>
+                                    {rowDirection === 'vi-ko'
+                                      ? row.vi
+                                      : <span className="answer-line" />}
+                                  </td>,
+                                ];
+                              })}
+                              {pairRows.length === 1 && (
+                                <>
+                                  <td aria-hidden="true" />
+                                  <td aria-hidden="true" />
+                                </>
+                              )}
+                            </tr>
+                          );
+                        }
+                      )}
                     </tbody>
                   </table>
                   {pageIndex === pages.length - 1 && sentences.length > 0 && (
