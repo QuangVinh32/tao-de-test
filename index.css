@@ -114,7 +114,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .preview-panel { min-width: 0; padding: 26px clamp(20px, 4vw, 58px) 48px; background: #e3eee6; }
 .preview-toolbar { display: flex; align-items: center; justify-content: space-between; max-width: 840px; margin: 0 auto 17px; }
 .preview-toolbar h2 { font-size: 16px; }
-.page-count { padding: 5px 9px; border: 1px solid #cbdacf; border-radius: 20px; color: #687d6e; font-size: 10px; }
+.page-count { padding: 5px 9px; border: 1px solid #cbdacf; color: #687d6e; font-size: 10px; }
 .document-stack { display: grid; justify-items: center; gap: 18px; }
 .paper-page { width: min(100%, 210mm); min-height: 297mm; display: flex; flex-direction: column; padding: 15mm 16mm 13mm; background: var(--paper); box-shadow: 0 8px 28px #183d2d1c; color: #293b30; }
 .paper-kicker { padding-bottom: 12px; border-bottom: 1px solid #01a54f; color: #718477; font-size: 8px; font-weight: 700; letter-spacing: 1.15px; }
