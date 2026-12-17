@@ -110,12 +110,22 @@ export default function App() {
 
       for (let index = 0; index < paperPages.length; index += 1) {
         const canvas = await html2canvas(paperPages[index], {
-          scale: 3,
+          scale: 4,
           useCORS: true,
           backgroundColor: '#fffefa',
           logging: false,
-          windowWidth: paperPages[index].scrollWidth,
-          windowHeight: paperPages[index].scrollHeight,
+          windowWidth: 1024,
+          windowHeight: 1123,
+          onclone: (_document, clonedPage) => {
+            clonedPage.classList.add('pdf-render');
+            clonedPage.style.setProperty('width', '210mm');
+            clonedPage.style.setProperty('height', '297mm');
+            clonedPage.style.setProperty('min-height', '297mm');
+            clonedPage.style.setProperty('max-width', 'none');
+            clonedPage.style.setProperty('margin', '0');
+            clonedPage.style.setProperty('padding', '15mm 16mm 13mm');
+            clonedPage.style.setProperty('box-shadow', 'none');
+          },
         });
         const image = canvas.toDataURL('image/png');
 
