@@ -213,7 +213,8 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .pdf-render .sentence-answer-list { row-gap: 6px; }
 .pdf-render .sentence-answer { min-height: 66px; }
 .pdf-render .sentence-prompt { margin-bottom: 4px; }
-.pdf-render .sentence-korean-line { height: 18px; }
+.pdf-render .sentence-korean-line { height: 22px; }
+.pdf-render .sentence-korean-line + .sentence-korean-line { margin-top: 4px; }
 .pdf-render .inline-sentence-section { border-top: 0; }
 .paper-footer { display: flex; justify-content: space-between; margin-top: auto; padding-top: 12px; border-top: 1px solid #aebbb2; color: #66746b; font-size: 9px; }
 .empty-preview { width: min(100%, 210mm); min-height: 360px; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px; border: 1px dashed #c1d2c5; color: #718177; text-align: center; }
