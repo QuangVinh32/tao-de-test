@@ -104,17 +104,17 @@ export default function App() {
 
       for (let index = 0; index < paperPages.length; index += 1) {
         const canvas = await html2canvas(paperPages[index], {
-          scale: 2,
+          scale: 3,
           useCORS: true,
           backgroundColor: '#fffefa',
           logging: false,
           windowWidth: paperPages[index].scrollWidth,
           windowHeight: paperPages[index].scrollHeight,
         });
-        const image = canvas.toDataURL('image/jpeg', 0.92);
+        const image = canvas.toDataURL('image/png');
 
         if (index > 0) pdf.addPage('a4', 'portrait');
-        pdf.addImage(image, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+        pdf.addImage(image, 'PNG', 0, 0, 210, 297);
       }
 
       const fileName = `${createDownloadName()}.pdf`;
