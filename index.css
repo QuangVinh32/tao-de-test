@@ -141,13 +141,9 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .compact-vocabulary-table td:nth-child(even) { width: 25%; }
 .answer-line { display: block; width: 100%; height: 22px; border-bottom: 1px solid #aab8ad; }
 .sentence-section-title { margin: 4px 0 12px; color: #20352c; font-size: 14px; }
-.sentence-answer-list { display: grid; gap: 12px; }
+.sentence-answer-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
 .inline-sentence-section { margin-top: 14px; border-top: 1px solid #d7e3da; padding-top: 10px; }
-.sentence-answer-list.inline { grid-template-columns: 1fr 1fr; gap: 7px 14px; }
-.sentence-answer-list.inline .sentence-answer { min-height: 58px; }
-.sentence-answer-list.inline .sentence-prompt { margin-bottom: 3px; }
-.sentence-answer-list.inline .sentence-korean-line { height: 18px; }
-.sentence-answer { min-height: 82px; }
+.sentence-answer { min-width: 0; min-height: 82px; }
 .sentence-prompt { display: flex; align-items: flex-start; gap: 7px; margin-bottom: 7px; font-size: 11px; }
 .sentence-prompt span { flex: none; color: #89998d; }
 .sentence-prompt strong { font-size: 12px; line-height: 1.5; }

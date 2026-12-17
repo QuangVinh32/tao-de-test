@@ -8,8 +8,8 @@ type SentenceRow = { id: number; vi: string };
 
 const ROWS_PER_PAGE = 24;
 const PAIRS_PER_ROW = 2;
-const SENTENCES_PER_PAGE = 6;
-const SENTENCES_ON_VOCABULARY_PAGE = 3;
+const SENTENCES_PER_PAGE = 12;
+const MAX_INLINE_SENTENCES = 12;
 const emptyRows = Array.from({ length: 8 }, (_, id) => ({ id, ko: '', vi: '' }));
 
 export default function App() {
@@ -28,9 +28,15 @@ export default function App() {
     words.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE)
   );
   const sentences = sentenceRows.filter((row) => row.vi.trim());
-  const remainingSentences = sentences.slice(
-    pages.length > 0 ? SENTENCES_ON_VOCABULARY_PAGE : 0
-  );
+  const lastVocabularyPageSize = pages[pages.length - 1]?.length ?? 0;
+  const inlineSentenceLimit = pages.length > 0
+    ? Math.min(
+        MAX_INLINE_SENTENCES,
+      6 + Math.floor((ROWS_PER_PAGE - lastVocabularyPageSize) / PAIRS_PER_ROW)
+      )
+    : 0;
+  const sentencesOnVocabularyPage = Math.min(sentences.length, inlineSentenceLimit);
+  const remainingSentences = sentences.slice(sentencesOnVocabularyPage);
   const remainingSentencePages = Array.from(
     { length: Math.ceil(remainingSentences.length / SENTENCES_PER_PAGE) },
     (_, page) =>
@@ -214,6 +220,29 @@ export default function App() {
     setSentenceRows((current) => current.filter((row) => row.id !== id));
   };
 
+  const shuffleSentences = () => {
+    setSentenceRows((current) => {
+      const sentencePositions = current.flatMap((row, index) =>
+        row.vi.trim() ? [index] : []
+      );
+      const shuffledSentences = sentencePositions.map((position) => current[position]);
+
+      for (let index = shuffledSentences.length - 1; index > 0; index -= 1) {
+        const randomIndex = Math.floor(Math.random() * (index + 1));
+        [shuffledSentences[index], shuffledSentences[randomIndex]] = [
+          shuffledSentences[randomIndex],
+          shuffledSentences[index],
+        ];
+      }
+
+      const shuffledRows = [...current];
+      sentencePositions.forEach((position, index) => {
+        shuffledRows[position] = shuffledSentences[index];
+      });
+      return shuffledRows;
+    });
+  };
+
   const moveQuestion = (id: number, offset: -1 | 1) => {
     setRows((current) => {
       const questionPositions = current.flatMap((row, index) =>
@@ -346,9 +375,20 @@ export default function App() {
               <h2>Câu dài</h2>
               <p>{sentences.length} câu viết bằng tiếng Hàn</p>
             </div>
-            <button type="button" className="add-row-button" onClick={addSentence}>
-              <span aria-hidden="true">+</span> Thêm câu
-            </button>
+            <div className="vocabulary-actions">
+              <button
+                type="button"
+                className="shuffle-button"
+                onClick={shuffleSentences}
+                disabled={sentences.length < 2}
+                title="Xáo trộn thứ tự câu"
+              >
+                <span aria-hidden="true">⤮</span> Xáo câu
+              </button>
+              <button type="button" className="add-row-button" onClick={addSentence}>
+                <span aria-hidden="true">+</span> Thêm câu
+              </button>
+            </div>
           </div>
 
           <div className="sentence-list">
@@ -485,11 +525,11 @@ export default function App() {
                       )}
                     </tbody>
                   </table>
-                  {pageIndex === pages.length - 1 && sentences.length > 0 && (
+                  {pageIndex === pages.length - 1 && sentencesOnVocabularyPage > 0 && (
                     <section className="inline-sentence-section">
                       <h3 className="sentence-section-title">Viết câu bằng tiếng Hàn</h3>
                       <div className="sentence-answer-list inline">
-                        {sentences.slice(0, SENTENCES_ON_VOCABULARY_PAGE).map((sentence, sentenceIndex) => (
+                        {sentences.slice(0, sentencesOnVocabularyPage).map((sentence, sentenceIndex) => (
                           <div className="sentence-answer" key={sentence.id}>
                             <div className="sentence-prompt">
                               <span>{String(sentenceIndex + 1).padStart(2, '0')}.</span>
@@ -524,7 +564,7 @@ export default function App() {
                   <div className="sentence-answer-list">
                     {pageSentences.map((sentence, sentenceIndex) => {
                       const sentenceNumber =
-                        SENTENCES_ON_VOCABULARY_PAGE +
+                        sentencesOnVocabularyPage +
                         sentencePageIndex * SENTENCES_PER_PAGE +
                         sentenceIndex +
                         1;
