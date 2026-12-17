@@ -29,7 +29,9 @@ function WorksheetHeader({
       </div>
       <h2 className="paper-title">{title || 'Đề kiểm tra từ vựng tiếng Hàn'}</h2>
       <p className="paper-subtitle">
-        Thời gian: {durationMinutes} phút <span>·</span> Tổng điểm: {totalPoints.toLocaleString('vi-VN')}
+        <span className="duration-text">Thời gian: {durationMinutes} phút</span>
+        <span className="subtitle-separator">·</span>
+        Tổng điểm: {totalPoints.toLocaleString('vi-VN')}
       </p>
       <div className="worksheet-meta">
         <div className="student-details">
@@ -608,12 +610,12 @@ export default function App() {
                                   </td>,
                                   <td key={`${row.id}-ko`}>
                                     {rowDirection === 'ko-vi'
-                                      ? <span className="worksheet-word">{row.ko}</span>
+                                      ? <span className="worksheet-word" lang="ko">{row.ko}</span>
                                       : <span className="answer-line" />}
                                   </td>,
                                   <td key={`${row.id}-vi`}>
                                     {rowDirection === 'vi-ko'
-                                      ? <span className="worksheet-word">{row.vi}</span>
+                                      ? <span className="worksheet-word" lang="vi">{row.vi}</span>
                                       : <span className="answer-line" />}
                                   </td>,
                                 ];
