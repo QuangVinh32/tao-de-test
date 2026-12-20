@@ -14,7 +14,7 @@ type PageLayout = {
 
 const ROWS_PER_PAGE = 40;
 const PAIRS_PER_ROW = 2;
-const SENTENCES_PER_PAGE = 12;
+const SENTENCES_PER_PAGE = 40;
 const MAX_INLINE_SENTENCES = 12;
 const emptyRows = Array.from({ length: 8 }, (_, id) => ({ id, ko: '', vi: '' }));
 const koreanKeyboardRows = [
@@ -1089,7 +1089,7 @@ export default function App() {
                     {pageSentences.map((sentence, sentenceIndex) => {
                       const sentenceNumber =
                         sentencesOnVocabularyPage +
-                        sentencePageIndex * SENTENCES_PER_PAGE +
+                        sentencePageIndex * sentencePageSize +
                         sentenceIndex +
                         1;
                       return (

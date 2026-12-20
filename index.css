@@ -165,7 +165,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #01a54f80; outlin
 .pdf-render .sentence-korean-line,
 .pdf-render .inline-sentence-section { border-color: #000; }
 .pdf-render .answer-line,
-.pdf-render .sentence-korean-line { border-bottom-width: .25px; }
+.pdf-render .sentence-korean-line { border-bottom-width: .1px; }
 .pdf-render .compact-vocabulary-table { border-collapse: separate; border-spacing: 0; }
 .pdf-render .compact-vocabulary-table th,
 .pdf-render .compact-vocabulary-table td {

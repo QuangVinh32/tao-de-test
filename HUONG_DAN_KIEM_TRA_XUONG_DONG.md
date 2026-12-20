@@ -10,9 +10,10 @@
 - Khi tạo PDF bằng `html2canvas`, bản clone không còn tự tăng kích thước chữ thêm 2px cho mọi phần tử chứa chữ. Vì vậy font và cách xuống dòng trong PDF phải giống bản xem trước.
 - Web và PDF cùng dùng kích thước, khoảng cách của các dòng viết câu để tránh PDF cao hơn bản xem trước.
 - Số câu trên mỗi trang được điều chỉnh theo chiều cao thực tế sau khi xuống dòng, tránh nội dung đẩy footer ra ngoài vùng trang A4.
+- Trang câu hỏi có thể chứa tối đa 40 câu; số thực tế được đo theo chiều cao để không tạo trang mới khi còn chỗ.
 - Số từ mỗi trang có thể lên đến 40; nếu nội dung dài làm tràn trang thì tự giảm số từ để footer vẫn nằm trong trang.
 - Bố cục ưu tiên lấp đủ hai cột; nếu câu dài làm trang vượt chiều cao, các câu dư sẽ tự chuyển sang trang sau.
-- Đường kẻ trả lời trong PDF được giảm độ dày còn 0,25px; đường kẻ trên web giữ nguyên.
+- Đường kẻ trả lời trong PDF được giảm độ dày còn 0,1px; đường kẻ trên web giữ nguyên.
 - Bản xem trước và PDF cùng dùng quy tắc tự ngắt dòng:
   - Đường kẻ câu không vượt lên nội dung câu.
   - Số thứ tự câu không bị lệch.
