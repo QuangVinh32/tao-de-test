@@ -7,11 +7,12 @@ type VocabularyRow = { id: number; ko: string; vi: string };
 type SentenceRow = { id: number; vi: string };
 type PageLayout = {
   key: string;
+  wordPageSize: number;
   inlineSentenceLimit: number;
   sentencePageSize: number;
 };
 
-const ROWS_PER_PAGE = 24;
+const ROWS_PER_PAGE = 40;
 const PAIRS_PER_ROW = 2;
 const SENTENCES_PER_PAGE = 12;
 const MAX_INLINE_SENTENCES = 12;
@@ -186,19 +187,7 @@ export default function App() {
   const [pageLayout, setPageLayout] = useState<PageLayout | null>(null);
 
   const words = rows.filter((row) => row.ko.trim() || row.vi.trim());
-  const pages = Array.from({ length: Math.ceil(words.length / ROWS_PER_PAGE) }, (_, page) =>
-    words.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE)
-  );
   const sentences = sentenceRows.filter((row) => row.vi.trim());
-  const lastVocabularyPageSize = pages[pages.length - 1]?.length ?? 0;
-  const estimatedInlineSentenceLimit = 6 +
-    Math.floor((ROWS_PER_PAGE - lastVocabularyPageSize) / PAIRS_PER_ROW);
-  const baseInlineSentenceLimit = pages.length > 0
-    ? Math.min(
-        MAX_INLINE_SENTENCES,
-        estimatedInlineSentenceLimit + (estimatedInlineSentenceLimit % 2)
-      )
-    : 0;
   const worksheetDuration = durationMinutes === '' ? 30 : durationMinutes;
   const layoutKey = JSON.stringify([
     words.map((word) => [word.ko, word.vi]),
@@ -207,6 +196,20 @@ export default function App() {
     worksheetDuration,
   ]);
   const currentPageLayout = pageLayout?.key === layoutKey ? pageLayout : null;
+  const wordPageSize = currentPageLayout?.wordPageSize ?? ROWS_PER_PAGE;
+  const pages = Array.from(
+    { length: Math.ceil(words.length / wordPageSize) },
+    (_, page) => words.slice(page * wordPageSize, (page + 1) * wordPageSize)
+  );
+  const lastVocabularyPageSize = pages[pages.length - 1]?.length ?? 0;
+  const estimatedInlineSentenceLimit = 6 +
+    Math.floor((wordPageSize - lastVocabularyPageSize) / PAIRS_PER_ROW);
+  const baseInlineSentenceLimit = pages.length > 0
+    ? Math.min(
+        MAX_INLINE_SENTENCES,
+        estimatedInlineSentenceLimit + (estimatedInlineSentenceLimit % 2)
+      )
+    : 0;
   const inlineSentenceLimit =
     currentPageLayout?.inlineSentenceLimit ?? baseInlineSentenceLimit;
   const sentencePageSize =
@@ -234,6 +237,7 @@ export default function App() {
 
     const layout = currentPageLayout ?? {
       key: layoutKey,
+      wordPageSize: ROWS_PER_PAGE,
       inlineSentenceLimit: baseInlineSentenceLimit,
       sentencePageSize: SENTENCES_PER_PAGE,
     };
@@ -251,11 +255,24 @@ export default function App() {
 
       if (
         paperPage.dataset.layoutPageKind === 'vocabulary' &&
+        paperPage.dataset.layoutHasSentences === 'true' &&
         layout.inlineSentenceLimit > 0
       ) {
         setPageLayout({
           ...layout,
           inlineSentenceLimit: layout.inlineSentenceLimit - 1,
+        });
+        return;
+      }
+
+      if (
+        paperPage.dataset.layoutPageKind === 'vocabulary' &&
+        layout.wordPageSize > PAIRS_PER_ROW
+      ) {
+        setPageLayout({
+          ...layout,
+          wordPageSize: layout.wordPageSize - PAIRS_PER_ROW,
+          inlineSentenceLimit: 0,
         });
         return;
       }
@@ -277,6 +294,7 @@ export default function App() {
     layoutKey,
     remainingSentencePages.length,
     sentencesOnVocabularyPage,
+    wordPageSize,
   ]);
   const isMobileDevice = () =>
     window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
@@ -939,6 +957,12 @@ export default function App() {
                 <article
                   className="paper-page"
                   data-layout-page-kind="vocabulary"
+                  data-layout-has-sentences={
+                    pageIndex === pages.length - 1 &&
+                    sentencesOnVocabularyPage > 0
+                      ? 'true'
+                      : 'false'
+                  }
                   key={pageIndex}
                 >
                   <WorksheetHeader
@@ -978,7 +1002,7 @@ export default function App() {
                                   ? (row.vi.trim() && !row.ko.trim() ? 'vi-ko' : 'ko-vi')
                                   : direction;
                                 const wordNumber =
-                                  pageIndex * ROWS_PER_PAGE +
+                                  pageIndex * wordPageSize +
                                   rowIndex * PAIRS_PER_ROW +
                                   pairIndex +
                                   1;
