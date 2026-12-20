@@ -1,10 +1,15 @@
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 type Direction = 'ko-vi' | 'vi-ko' | 'mixed';
 type VocabularyRow = { id: number; ko: string; vi: string };
 type SentenceRow = { id: number; vi: string };
+type PageLayout = {
+  key: string;
+  inlineSentenceLimit: number;
+  sentencePageSize: number;
+};
 
 const ROWS_PER_PAGE = 24;
 const PAIRS_PER_ROW = 2;
@@ -52,6 +57,10 @@ const koreanCompoundFinals: Record<string, string> = {
   ㄱㅅ: 'ㄳ', ㄴㅈ: 'ㄵ', ㄴㅎ: 'ㄶ', ㄹㄱ: 'ㄺ', ㄹㅁ: 'ㄻ',
   ㄹㅂ: 'ㄼ', ㄹㅅ: 'ㄽ', ㄹㅌ: 'ㄾ', ㄹㅍ: 'ㄿ', ㄹㅎ: 'ㅀ', ㅂㅅ: 'ㅄ',
 };
+
+function preserveSentenceLineBreaks(value: string) {
+  return value.replace(/\r\n?/g, '\n');
+}
 
 function composeKoreanJamo(sequence: string) {
   let composed = '';
@@ -173,6 +182,8 @@ export default function App() {
   const [linkCopied, setLinkCopied] = useState(false);
   const activeKoreanInputRef = useRef<ActiveKoreanInput | null>(null);
   const koreanCompositionRef = useRef<KoreanComposition | null>(null);
+  const documentStackRef = useRef<HTMLDivElement | null>(null);
+  const [pageLayout, setPageLayout] = useState<PageLayout | null>(null);
 
   const words = rows.filter((row) => row.ko.trim() || row.vi.trim());
   const pages = Array.from({ length: Math.ceil(words.length / ROWS_PER_PAGE) }, (_, page) =>
@@ -180,20 +191,34 @@ export default function App() {
   );
   const sentences = sentenceRows.filter((row) => row.vi.trim());
   const lastVocabularyPageSize = pages[pages.length - 1]?.length ?? 0;
-  const inlineSentenceLimit = pages.length > 0
+  const estimatedInlineSentenceLimit = 6 +
+    Math.floor((ROWS_PER_PAGE - lastVocabularyPageSize) / PAIRS_PER_ROW);
+  const baseInlineSentenceLimit = pages.length > 0
     ? Math.min(
         MAX_INLINE_SENTENCES,
-      6 + Math.floor((ROWS_PER_PAGE - lastVocabularyPageSize) / PAIRS_PER_ROW)
+        estimatedInlineSentenceLimit + (estimatedInlineSentenceLimit % 2)
       )
     : 0;
+  const worksheetDuration = durationMinutes === '' ? 30 : durationMinutes;
+  const layoutKey = JSON.stringify([
+    words.map((word) => [word.ko, word.vi]),
+    sentences.map((sentence) => sentence.vi),
+    title,
+    worksheetDuration,
+  ]);
+  const currentPageLayout = pageLayout?.key === layoutKey ? pageLayout : null;
+  const inlineSentenceLimit =
+    currentPageLayout?.inlineSentenceLimit ?? baseInlineSentenceLimit;
+  const sentencePageSize =
+    currentPageLayout?.sentencePageSize ?? SENTENCES_PER_PAGE;
   const sentencesOnVocabularyPage = Math.min(sentences.length, inlineSentenceLimit);
   const remainingSentences = sentences.slice(sentencesOnVocabularyPage);
   const remainingSentencePages = Array.from(
-    { length: Math.ceil(remainingSentences.length / SENTENCES_PER_PAGE) },
+    { length: Math.ceil(remainingSentences.length / sentencePageSize) },
     (_, page) =>
       remainingSentences.slice(
-        page * SENTENCES_PER_PAGE,
-        (page + 1) * SENTENCES_PER_PAGE
+        page * sentencePageSize,
+        (page + 1) * sentencePageSize
       )
   );
   const totalPreviewPages = Math.max(
@@ -202,7 +227,57 @@ export default function App() {
   );
   const hasContent = words.length > 0 || sentences.length > 0;
   const totalPoints = (words.length + sentences.length) * 0.5;
-  const worksheetDuration = durationMinutes === '' ? 30 : durationMinutes;
+
+  useLayoutEffect(() => {
+    const documentStack = documentStackRef.current;
+    if (!documentStack) return;
+
+    const layout = currentPageLayout ?? {
+      key: layoutKey,
+      inlineSentenceLimit: baseInlineSentenceLimit,
+      sentencePageSize: SENTENCES_PER_PAGE,
+    };
+    const paperPages = Array.from(
+      documentStack.querySelectorAll<HTMLElement>('.paper-page')
+    );
+
+    for (const paperPage of paperPages) {
+      const minimumHeight = Number.parseFloat(
+        getComputedStyle(paperPage).minHeight
+      );
+      if (paperPage.getBoundingClientRect().height <= minimumHeight + 1) {
+        continue;
+      }
+
+      if (
+        paperPage.dataset.layoutPageKind === 'vocabulary' &&
+        layout.inlineSentenceLimit > 0
+      ) {
+        setPageLayout({
+          ...layout,
+          inlineSentenceLimit: layout.inlineSentenceLimit - 1,
+        });
+        return;
+      }
+
+      if (
+        paperPage.dataset.layoutPageKind === 'sentences' &&
+        layout.sentencePageSize > 1
+      ) {
+        setPageLayout({
+          ...layout,
+          sentencePageSize: layout.sentencePageSize - 1,
+        });
+        return;
+      }
+    }
+  }, [
+    baseInlineSentenceLimit,
+    currentPageLayout,
+    layoutKey,
+    remainingSentencePages.length,
+    sentencesOnVocabularyPage,
+  ]);
   const isMobileDevice = () =>
     window.matchMedia('(pointer: coarse)').matches || window.innerWidth <= 900;
   const isZaloWebView = () =>
@@ -277,24 +352,6 @@ export default function App() {
             clonedPage.style.setProperty('margin', '0');
             clonedPage.style.setProperty('padding', '12mm 12.5mm 10mm');
             clonedPage.style.setProperty('box-shadow', 'none');
-
-            const textElements = Array.from(clonedPage.querySelectorAll<HTMLElement>('*'))
-              .filter((element) =>
-                Array.from(element.childNodes).some(
-                  (node) => node.nodeType === 3 && Boolean(node.textContent?.trim())
-                )
-              )
-              .map((element) => ({
-                element,
-                fontSize: _document.defaultView?.getComputedStyle(element).fontSize,
-              }));
-
-            textElements.forEach(({ element, fontSize }) => {
-              const size = Number.parseFloat(fontSize ?? '');
-              if (Number.isFinite(size)) {
-                element.style.setProperty('font-size', `${size + 2}px`);
-              }
-            });
           },
         });
         const image = canvas.toDataURL('image/png');
@@ -877,9 +934,13 @@ export default function App() {
           </div>
 
           {hasContent ? (
-            <div className="document-stack">
+            <div className="document-stack" ref={documentStackRef}>
               {pages.map((pageRows, pageIndex) => (
-                <article className="paper-page" key={pageIndex}>
+                <article
+                  className="paper-page"
+                  data-layout-page-kind="vocabulary"
+                  key={pageIndex}
+                >
                   <WorksheetHeader
                     title={title}
                     durationMinutes={worksheetDuration}
@@ -965,7 +1026,7 @@ export default function App() {
                               <span className="sentence-number-label">
                                 {String(sentenceIndex + 1).padStart(2, '0')}
                               </span>
-                              <span className="sentence-text">{sentence.vi}</span>
+                              <span className="sentence-text">{preserveSentenceLineBreaks(sentence.vi)}</span>
                             </div>
                             <div className="sentence-korean-line" />
                             <div className="sentence-korean-line" />
@@ -984,7 +1045,11 @@ export default function App() {
                 </article>
               ))}
               {remainingSentencePages.map((pageSentences, sentencePageIndex) => (
-                <article className="paper-page sentence-page" key={`sentence-${sentencePageIndex}`}>
+                <article
+                  className="paper-page sentence-page"
+                  data-layout-page-kind="sentences"
+                  key={`sentence-${sentencePageIndex}`}
+                >
                   <WorksheetHeader
                     title={title}
                     durationMinutes={worksheetDuration}
@@ -1009,7 +1074,7 @@ export default function App() {
                             <span className="sentence-number-label">
                               {String(sentenceNumber).padStart(2, '0')}
                             </span>
-                            <span className="sentence-text">{sentence.vi}</span>
+                            <span className="sentence-text">{preserveSentenceLineBreaks(sentence.vi)}</span>
                           </div>
                           <div className="sentence-korean-line" />
                           <div className="sentence-korean-line" />
