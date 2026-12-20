@@ -249,7 +249,7 @@ export default function App() {
       const minimumHeight = Number.parseFloat(
         getComputedStyle(paperPage).minHeight
       );
-      if (paperPage.getBoundingClientRect().height <= minimumHeight + 1) {
+      if (minimumHeight <= 0 || paperPage.getBoundingClientRect().height <= minimumHeight + 1) {
         continue;
       }
 
