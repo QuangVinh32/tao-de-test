@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 type Direction = 'ko-vi' | 'vi-ko' | 'mixed';
 type VocabularyRow = { id: number; ko: string; vi: string };
 type SentenceRow = { id: number; vi: string };
+type GeneratedPdf = { file: File; key: string };
 type PageLayout = {
   key: string;
   wordPageSize: number;
@@ -175,6 +176,7 @@ export default function App() {
   const [durationMinutes, setDurationMinutes] = useState<number | ''>(30);
   const [isGeneratingPdf, setIsGeneratingPdf] = useState(false);
   const [pdfMessage, setPdfMessage] = useState('');
+  const [generatedPdf, setGeneratedPdf] = useState<GeneratedPdf | null>(null);
   const [showKoreanKeyboard, setShowKoreanKeyboard] = useState(false);
   const [isKoreanShifted, setIsKoreanShifted] = useState(false);
   const [keyboardNotice, setKeyboardNotice] = useState('Chọn ô tiếng Hàn rồi bấm phím để nhập.');
@@ -323,6 +325,44 @@ export default function App() {
     return `De_${time}`;
   };
 
+  const downloadPdfFile = (file: File) => {
+    const url = URL.createObjectURL(file);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = file.name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const saveGeneratedPdf = async () => {
+    if (!generatedPdf) return;
+
+    if (
+      navigator.share &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [generatedPdf.file] })
+    ) {
+      try {
+        await navigator.share({
+          files: [generatedPdf.file],
+          title: title || 'Đề kiểm tra từ vựng',
+        });
+        setPdfMessage('Đã mở cửa sổ chia sẻ hoặc lưu PDF.');
+        return;
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          setPdfMessage('Đã hủy chia sẻ PDF.');
+          return;
+        }
+      }
+    }
+
+    downloadPdfFile(generatedPdf.file);
+    setPdfMessage(`Đã tải ${generatedPdf.file.name}`);
+  };
+
   const printWorksheet = () => {
     const originalTitle = document.title;
     document.title = createDownloadName();
@@ -340,6 +380,7 @@ export default function App() {
     if (isGeneratingPdf) return;
 
     setIsGeneratingPdf(true);
+    setGeneratedPdf(null);
     setPdfMessage('Đang tạo file PDF...');
 
     try {
@@ -355,7 +396,7 @@ export default function App() {
 
       for (let index = 0; index < paperPages.length; index += 1) {
         const canvas = await html2canvas(paperPages[index], {
-          scale: 4,
+          scale: isMobileDevice() ? 2 : 4,
           useCORS: true,
           backgroundColor: '#fffefa',
           logging: false,
@@ -383,58 +424,12 @@ export default function App() {
       const file = new File([blob], fileName, { type: 'application/pdf' });
 
       if (isMobileDevice()) {
-        type SaveFilePickerWindow = Window & {
-          showSaveFilePicker?: (options?: {
-            suggestedName?: string;
-            types?: Array<{
-              description?: string;
-              accept: Record<string, string[]>;
-            }>;
-          }) => Promise<{ createWritable: () => Promise<{
-            write: (data: Blob) => Promise<void>;
-            close: () => Promise<void>;
-          }> }>;
-        };
-
-        const saveFilePickerWindow = window as SaveFilePickerWindow;
-        if (typeof saveFilePickerWindow.showSaveFilePicker === 'function') {
-          const handle = await saveFilePickerWindow.showSaveFilePicker({
-            suggestedName: fileName,
-            types: [{
-              description: 'PDF Document',
-              accept: { 'application/pdf': ['.pdf'] },
-            }],
-          });
-          const writable = await handle.createWritable();
-          await writable.write(blob);
-          await writable.close();
-          setPdfMessage(`Đã lưu ${fileName}`);
-          return;
-        }
-      }
-
-      if (
-        isMobileDevice() &&
-        navigator.share &&
-        typeof navigator.canShare === 'function' &&
-        navigator.canShare({ files: [file] })
-      ) {
-        await navigator.share({
-          files: [file],
-          title: title || 'Đề kiểm tra từ vựng',
-        });
-        setPdfMessage('Đã mở cửa sổ chia sẻ hoặc lưu PDF.');
+        setGeneratedPdf({ file, key: layoutKey });
+        setPdfMessage('PDF đã tạo. Chọn “Lưu / Chia sẻ PDF” để lưu vào Tệp.');
         return;
       }
 
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadPdfFile(file);
       setPdfMessage(`Đã tải ${fileName}`);
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') {
@@ -915,6 +910,15 @@ export default function App() {
             <span className="print-icon" aria-hidden="true">▤</span>
             {isGeneratingPdf ? 'Đang tạo PDF...' : 'Tải PDF'}
           </button>
+          {isMobileDevice() && generatedPdf?.key === layoutKey && (
+            <button
+              type="button"
+              className="secondary-print-button"
+              onClick={saveGeneratedPdf}
+            >
+              Lưu / Chia sẻ PDF
+            </button>
+          )}
           {!isMobileDevice() && (
             <button
               type="button"
